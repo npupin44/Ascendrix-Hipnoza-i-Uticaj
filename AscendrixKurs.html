@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ascendrix: Gamified Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Fonts: Cinzel (Ranks/Titles), Playfair (Quotes), Lato (Body), Share Tech Mono (HUD) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-deep: #020202;
+            --bg-panel: #0b0b0b;
+            --gold-primary: #D4AF37;
+            --gold-dim: #7a6020;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --text-main: #e0e0e0;
+            --text-muted: #888;
+            --success-green: #2ecc71;
+            
+            --font-display: 'Playfair Display', serif;
+            --font-tech: 'Cinzel', serif;
+            --font-hud: 'Share Tech Mono', monospace;
+            --font-body: 'Lato', sans-serif;
+            
+            --ease-luxury: cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        /* --- GLOBAL --- */
+        html { scroll-behavior: smooth; }
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 0%, #1a1200 0%, transparent 60%),
+                url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+        }
+        
+        /* Body Overlay */
+        .body-overlay {
+            position: fixed;
+            top: 0; left: 0; w: 100%; h: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1, h2, h3 { font-family: var(--font-display); }
+        h4, .rank-title { font-family: var(--font-tech); }
+        .hud-text { font-family: var(--font-hud); }
+        
+        .elite-title {
+            background: linear-gradient(to bottom, #fff 40%, var(--gold-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
+        }
+
+        .pain-text {
+            border-left: 2px solid var(--gold-dim);
+            padding-left: 2rem;
+            font-style: italic;
+            color: #ccc;
+            font-family: var(--font-display);
+            position: relative;
+        }
+
+        /* --- HUD (HEADS UP DISPLAY) --- */
+        .hud-bar {
+            position: fixed;
+            top: 0; left: 0; width: 100%;
+            height: 60px;
+            background: rgba(5, 5, 5, 0.95);
+            border-bottom: 1px solid var(--gold-dim);
+            z-index: 80;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 5px 30px rgba(0,0,0,0.8);
+        }
+
+        .hud-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .rank-icon {
+            width: 40px; height: 40px;
+            border: 1px solid var(--gold-primary);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--gold-primary);
+            font-size: 1.2rem;
+            box-shadow: 0 0 10px var(--gold-glow);
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            background: #000;
+        }
+
+        .xp-container {
+            width: 150px;
+            height: 4px;
+            background: #222;
+            position: relative;
+            margin-top: 5px;
+        }
+        .xp-bar {
+            height: 100%;
+            background: var(--gold-primary);
+            width: 0%;
+            transition: width 1s ease-out;
+            box-shadow: 0 0 10px var(--gold-primary);
+        }
+
+        /* --- HAMBURGER MENU --- */
+        .menu-btn {
+            position: fixed;
+            top: 10px;
+            right: 20px;
+            z-index: 100;
+            width: 40px;
+            height: 40px;
+            background: rgba(0,0,0,0.9);
+            border: 1px solid var(--gold-dim);
+            color: var(--gold-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.5s var(--ease-luxury);
+        }
+        .menu-btn:hover {
+            background: var(--gold-dim);
+            color: #000;
+        }
+        
+        .menu-overlay {
+            position: fixed;
+            top: 60px; /* Below HUD */
+            right: 0; width: 100%; height: calc(100% - 60px);
+            background: rgba(0,0,0,0.98);
+            z-index: 90;
+            transform: translateX(100%);
+            transition: transform 0.5s var(--ease-luxury);
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid var(--gold-dim);
+            backdrop-filter: blur(10px);
+        }
+        .menu-overlay.active { transform: translateX(0); }
+        
+        @media(min-width: 768px) {
+            .menu-overlay { width: 400px; }
+        }
+
+        .menu-scroll {
+            overflow-y: auto;
+            flex: 1;
+            padding: 2rem;
+        }
+
+        .mission-link {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 10px;
+            border-bottom: 1px solid #222;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .mission-link:hover {
+            background: linear-gradient(90deg, transparent, rgba(212,175,55,0.1));
+            padding-left: 20px;
+        }
+        .mission-link.completed .fa-check-circle {
+            color: var(--gold-primary);
+            text-shadow: 0 0 10px var(--gold-primary);
+        }
+        .mission-link.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* --- TACTICAL CARDS (INFOGRAPHIC) --- */
+        .tactical-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 4rem;
+            margin-bottom: 4rem;
+        }
+
+        .tactical-card {
+            background: linear-gradient(145deg, #0f0f0f, #050505);
+            border: 1px solid #222;
+            padding: 25px;
+            position: relative;
+            transition: all 0.4s ease;
+            overflow: hidden;
+        }
+        .tactical-card:hover {
+            border-color: var(--gold-dim);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+        .tactical-card::before {
+            content: ''; position: absolute; top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+            transform: scaleX(0); transition: 0.5s;
+        }
+        .tactical-card:hover::before { transform: scaleX(1); }
+
+        .tact-icon-box {
+            font-size: 2rem;
+            color: var(--gold-primary);
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+
+        /* --- ACCORDION --- */
+        .acc-item {
+            border: 1px solid #222;
+            margin-bottom: 10px;
+            background: #080808;
+        }
+        .acc-btn {
+            width: 100%; padding: 1.5rem;
+            text-align: left;
+            font-family: var(--font-display);
+            font-size: 1.2rem; color: #aaa;
+            display: flex; justify-content: space-between;
+            transition: 0.3s;
+        }
+        .acc-btn:hover { color: var(--gold-primary); background: #0f0f0f; }
+        .acc-btn.active { 
+            color: var(--gold-primary); 
+            border-bottom: 1px solid var(--gold-dim);
+            background: #111;
+        }
+        .acc-content {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.5s ease;
+        }
+
+        /* --- BUTTONS --- */
+        .btn-gold {
+            background: transparent;
+            border: 1px solid var(--gold-primary);
+            color: var(--gold-primary);
+            padding: 1rem 3rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-family: var(--font-hud);
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+            font-weight: bold;
+        }
+        .btn-gold:hover {
+            background: var(--gold-primary);
+            color: #000;
+            box-shadow: 0 0 30px var(--gold-glow);
+        }
+        
+        .btn-complete {
+            background: linear-gradient(45deg, #111, #000);
+            border: 1px solid #333;
+            color: #666;
+            width: 100%;
+            padding: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-family: var(--font-tech);
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.5s;
+            position: relative;
+        }
+        .btn-complete:hover {
+            border-color: var(--gold-primary);
+            color: var(--gold-primary);
+        }
+        .btn-complete.completed {
+            background: var(--gold-primary);
+            color: #000;
+            border-color: var(--gold-primary);
+            box-shadow: 0 0 40px var(--gold-glow);
+        }
+
+        /* --- INPUTS --- */
+        textarea {
+            width: 100%; background: #0c0c0c;
+            border: 1px solid #333; color: #fff;
+            padding: 1rem; font-family: var(--font-body);
+            transition: 0.3s;
+        }
+        textarea:focus { outline: none; border-color: var(--gold-primary); }
+
+        /* --- NOTIFICATIONS / LEVEL UP --- */
+        .levelup-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 200;
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column;
+            opacity: 0; pointer-events: none;
+            transition: 0.5s;
+        }
+        .levelup-overlay.active { opacity: 1; pointer-events: all; }
+        
+        .xp-float {
+            position: absolute;
+            color: var(--gold-primary);
+            font-weight: bold;
+            font-family: var(--font-hud);
+            pointer-events: none;
+            animation: floatUp 1.5s ease-out forwards;
+            z-index: 150;
+        }
+        
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body class="antialiased">
+    <div class="body-overlay"></div>
+
+    <!-- HUD BAR -->
+    <div class="hud-bar">
+        <div class="hud-profile">
+            <div class="rank-icon" id="rankIcon"><i class="fas fa-chess-pawn"></i></div>
+            <div>
+                <div class="text-[var(--gold-primary)] text-xs font-[var(--font-hud)] uppercase tracking-wider" id="rankTitle">Inicijant</div>
+                <div class="xp-container">
+                    <div class="xp-bar" id="xpBar"></div>
+                </div>
+                <div class="text-[#555] text-[10px] mt-1 font-mono"><span id="currentXP">0</span> / <span id="nextLevelXP">500</span> XP</div>
+            </div>
+        </div>
+        <div class="hidden md:block text-[#333] font-[var(--font-hud)] text-xs tracking-[4px]">ASCENDRIX PROTOCOL v2.0</div>
+        <!-- Hamburger Button is absolute positioned, but visually here -->
+    </div>
+
+    <!-- HAMBURGER BUTTON -->
+    <button id="menuBtn" class="menu-btn">
+        <i class="fas fa-bars text-xl"></i>
+    </button>
+
+    <!-- SIDE MENU -->
+    <div id="menuOverlay" class="menu-overlay">
+        <div class="p-8 border-b border-[#222]">
+            <h2 class="text-2xl font-[var(--font-tech)] text-white mb-2">Misije</h2>
+            <p class="text-xs text-[#666] uppercase">Select Operational Phase</p>
+        </div>
+        <div class="menu-scroll" id="menu-links-container">
+            <a onclick="closeMenu(); navigate('uvod')" class="mission-link text-white mb-4 border-l-4 border-l-[var(--gold-primary)] pl-4 bg-[#111]">
+                <span><i class="fas fa-power-off mr-2 text-[var(--gold-primary)]"></i> Briefing</span>
+            </a>
+            <a onclick="closeMenu(); navigate('dnevnik')" class="mission-link text-white mb-8 border-l-4 border-l-[#333] pl-4">
+                <span><i class="fas fa-database mr-2 text-[#666]"></i> Arhiva</span>
+            </a>
+            <!-- Links injected here -->
+        </div>
+    </div>
+
+    <!-- LEVEL UP MODAL -->
+    <div id="levelUpModal" class="levelup-overlay">
+        <i class="fas fa-crown text-6xl text-[var(--gold-primary)] mb-6 animate-bounce"></i>
+        <h2 class="text-4xl md:text-6xl font-[var(--font-tech)] text-white mb-4 text-center">Čin Unapređen</h2>
+        <p class="text-xl text-[#888] font-mono mb-8">Novi Status: <span id="newRankName" class="text-[var(--gold-primary)]">OPERATIVAC</span></p>
+        <button onclick="closeLevelUp()" class="btn-gold">Prihvati Status</button>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main id="main-container" class="max-w-6xl mx-auto px-6 pt-32 pb-24 relative z-10 opacity-0 transition-opacity duration-1000">
+        <!-- Content injected via JS -->
+    </main>
+
+    <script>
+        // --- GAME DATA ---
+        const RANKS = [
+            { title: "Inicijant", xp: 0, icon: "fa-chess-pawn" },
+            { title: "Operativac", xp: 500, icon: "fa-chess-knight" },
+            { title: "Strateg", xp: 1200, icon: "fa-chess-bishop" },
+            { title: "Arhitekta", xp: 2000, icon: "fa-chess-rook" },
+            { title: "Fantom", xp: 3000, icon: "fa-ghost" },
+            { title: "Ascendrix", xp: 4500, icon: "fa-chess-king" }
+        ];
+
+        // Slike: Dark Luxury / High Stakes / Cinematic
+        const courseData = [
+            { day: 1, title: 'Rapport: Most ka Podsvesti', week: 1, xp: 100, img: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=1600' },
+            { day: 2, title: 'Mirroring: Fizičko Usklađivanje', week: 1, xp: 100, img: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=1600' },
+            { day: 3, title: 'Cross-Mirroring: Suptilna Veza', week: 1, xp: 100, img: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=1600' },
+            { day: 4, title: 'Usklađivanje Glasa i Disanja', week: 1, xp: 100, img: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?q=80&w=1600' },
+            { day: 5, title: 'Vođenje: Ples Uticaja', week: 1, xp: 100, img: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?q=80&w=1600' },
+            { day: 6, title: 'Kalibracija: Čitanje Podsvesti', week: 1, xp: 100, img: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=1600' },
+            { day: 7, title: 'Refleksija: Majstor Rapport-a', week: 1, xp: 200, img: 'https://images.unsplash.com/photo-1455849318743-b2233052fcff?q=80&w=1600' }, // Higher XP for review
+            { day: 8, title: 'Milton Model: Hipnotički Jezik', week: 2, xp: 150, img: 'https://images.unsplash.com/photo-1491841550275-ad7854e35ca6?q=80&w=1600' },
+            { day: 9, title: 'Milton Model: Brisanja', week: 2, xp: 150, img: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=1600' },
+            { day: 10, title: 'Milton Model: Čitanje Uma', week: 2, xp: 150, img: 'https://images.unsplash.com/photo-1555421689-492a18d9c3ad?q=80&w=1600' },
+            { day: 11, title: 'Ugrađene Komande', week: 2, xp: 150, img: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1600' },
+            { day: 12, title: 'Moć Metafore i Priče', week: 2, xp: 150, img: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?q=80&w=1600' },
+            { day: 13, title: 'Dvosmislene Poruke', week: 2, xp: 150, img: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?q=80&w=1600' },
+            { day: 14, title: 'Refleksija: Jezička Magija', week: 2, xp: 250, img: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=1600' },
+            { day: 15, title: 'Sidrenje: Kreiranje Okidača', week: 3, xp: 200, img: 'https://images.unsplash.com/photo-1531297461137-81f96953c093?q=80&w=1600' },
+            { day: 16, title: 'Prekidanje Obrasca', week: 3, xp: 200, img: 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?q=80&w=1600' },
+            { day: 17, title: 'Reframing: Promena Značenja', week: 3, xp: 200, img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1600' },
+            { day: 18, title: 'Strategije Ubeđivanja', week: 3, xp: 200, img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=1600' },
+            { day: 19, title: 'Uticaj na Grupu', week: 3, xp: 200, img: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=1600' },
+            { day: 20, title: 'Etički Okviri Uticaja', week: 3, xp: 200, img: 'https://images.unsplash.com/photo-1453728013993-6d66e9c9123a?q=80&w=1600' },
+            { day: 21, title: 'Integracija: Fluidni Uticaj', week: 3, xp: 500, img: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?q=80&w=1600' }, // Final
+        ];
+
+        // --- STATE ---
+        let playerState = {
+            xp: 0,
+            completedDays: [],
+            journal: {}
+        };
+
+        // --- DOM ---
+        const main = document.getElementById('main-container');
+        const menuBtn = document.getElementById('menuBtn');
+        const menuOverlay = document.getElementById('menuOverlay');
+        const menuLinksContainer = document.getElementById('menu-links-container');
+        
+        // --- INIT ---
+        window.addEventListener('load', () => {
+            loadState();
+            updateHUD();
+            buildMenu();
+            main.style.opacity = 1;
+            
+            const hash = window.location.hash.substring(1);
+            if(hash) navigate(hash);
+            else navigate('uvod');
+        });
+
+        // --- GAME LOGIC ---
+        function loadState() {
+            const saved = localStorage.getItem('ascendrixState_gamified');
+            if(saved) {
+                playerState = JSON.parse(saved);
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('ascendrixState_gamified', JSON.stringify(playerState));
+            updateHUD();
+            buildMenu(); // Rebuild to show checks
+        }
+
+        function updateHUD() {
+            // Find Rank
+            let currentRank = RANKS[0];
+            let nextRank = RANKS[1];
+            
+            for(let i = 0; i < RANKS.length; i++) {
+                if(playerState.xp >= RANKS[i].xp) {
+                    currentRank = RANKS[i];
+                    nextRank = RANKS[i+1] || { xp: playerState.xp * 2 }; // Cap
+                }
+            }
+
+            document.getElementById('rankTitle').innerText = currentRank.title;
+            document.getElementById('rankIcon').innerHTML = `<i class="fas ${currentRank.icon}"></i>`;
+            document.getElementById('currentXP').innerText = playerState.xp;
+            
+            if(nextRank) {
+                document.getElementById('nextLevelXP').innerText = nextRank.xp;
+                const progress = ((playerState.xp - currentRank.xp) / (nextRank.xp - currentRank.xp)) * 100;
+                document.getElementById('xpBar').style.width = Math.min(100, Math.max(0, progress)) + '%';
+            }
+        }
+
+        function checkLevelUp(oldXP) {
+            let oldRankIndex = 0;
+            let newRankIndex = 0;
+            
+            RANKS.forEach((r, i) => { if(oldXP >= r.xp) oldRankIndex = i; });
+            RANKS.forEach((r, i) => { if(playerState.xp >= r.xp) newRankIndex = i; });
+
+            if(newRankIndex > oldRankIndex) {
+                const newRank = RANKS[newRankIndex];
+                document.getElementById('newRankName').innerText = newRank.title;
+                document.getElementById('levelUpModal').classList.add('active');
+                // Play sound logic here if needed
+            }
+        }
+
+        window.closeLevelUp = () => {
+            document.getElementById('levelUpModal').classList.remove('active');
+        };
+
+        window.completeDay = function(day, btn) {
+            if(playerState.completedDays.includes(day)) return;
+
+            const dayData = courseData.find(d => d.day === day);
+            const xpGain = dayData.xp;
+            const oldXP = playerState.xp;
+
+            playerState.completedDays.push(day);
+            playerState.xp += xpGain;
+            
+            // Visuals
+            btn.classList.add('completed');
+            btn.innerHTML = `<i class="fas fa-check mr-2"></i> Misija Završena (+${xpGain} XP)`;
+            
+            // Floating XP Text
+            const float = document.createElement('div');
+            float.className = 'xp-float text-3xl';
+            float.innerText = `+${xpGain} XP`;
+            float.style.left = (btn.getBoundingClientRect().left + btn.offsetWidth/2) + 'px';
+            float.style.top = btn.getBoundingClientRect().top + 'px';
+            document.body.appendChild(float);
+            setTimeout(() => float.remove(), 2000);
+
+            saveState();
+            setTimeout(() => checkLevelUp(oldXP), 1000);
+        };
+
+        window.saveJournalEntry = function(day) {
+            const val = document.getElementById('journalInput').value;
+            if(!val) return alert("Unos je prazan.");
+            playerState.journal[day] = val;
+            saveState();
+            
+            // Bonus XP for Journaling first time
+            // Simplified for now just save
+            const btn = document.querySelector(`button[onclick="saveJournalEntry(${day})"]`);
+            btn.innerText = "Podaci Arhivirani";
+            setTimeout(() => btn.innerText = "Ažuriraj Arhivu", 2000);
+        };
+
+        // --- MENU ---
+        let isMenuOpen = false;
+        menuBtn.addEventListener('click', () => {
+            isMenuOpen = !isMenuOpen;
+            if(isMenuOpen) {
+                menuOverlay.classList.add('active');
+                menuBtn.innerHTML = '<i class="fas fa-times"></i>';
+                menuBtn.style.color = '#fff';
+            } else {
+                closeMenu();
+            }
+        });
+
+        function closeMenu() {
+            isMenuOpen = false;
+            menuOverlay.classList.remove('active');
+            menuBtn.innerHTML = '<i class="fas fa-bars"></i>';
+            menuBtn.style.color = 'var(--gold-primary)';
+        }
+
+        function buildMenu() {
+            let html = '';
+            const weeks = [1, 2, 3];
+            weeks.forEach(w => {
+                html += `<div class="mt-6 mb-2 text-[10px] uppercase tracking-[3px] text-[#444] font-bold font-[var(--font-hud)] pl-2">Faza 0${w}</div>`;
+                courseData.filter(d => d.week === w).forEach(d => {
+                    const isDone = playerState.completedDays.includes(d.day);
+                    html += `
+                    <div onclick="closeMenu(); navigate('dan-${d.day}')" class="mission-link ${isDone ? 'completed' : ''}">
+                        <div class="flex items-center">
+                            <span class="text-[var(--gold-dim)] font-mono text-xs w-8">0${d.day}</span>
+                            <span class="text-[#bbb] text-sm uppercase tracking-wide font-[var(--font-tech)]">${d.title.split(':')[0]}</span>
+                        </div>
+                        <i class="fas ${isDone ? 'fa-check-circle' : 'fa-circle text-[#222]'} text-xs"></i>
+                    </div>`;
+                });
+            });
+            menuLinksContainer.innerHTML = html;
+        }
+
+        // --- NAVIGATION ---
+        function navigate(targetId) {
+            main.style.opacity = 0;
+            main.style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+                window.scrollTo(0,0);
+                if(targetId === 'uvod') renderIntro();
+                else if(targetId === 'dnevnik') renderJournal();
+                else if(targetId.startsWith('dan-')) {
+                    const day = parseInt(targetId.split('-')[1]);
+                    renderDay(day);
+                }
+                main.style.opacity = 1;
+                main.style.transform = 'translateY(0)';
+            }, 400);
+        }
+
+        // --- RENDERERS ---
+        function renderIntro() {
+            const completedCount = playerState.completedDays.length;
+            const progress = Math.round((completedCount / 21) * 100);
+
+            main.innerHTML = `
+                <div class="text-center mb-24">
+                    <div class="inline-block border border-[var(--gold-dim)] px-4 py-1 text-[10px] uppercase tracking-[4px] text-[var(--gold-primary)] mb-6 font-[var(--font-hud)]">System Online</div>
+                    <h1 class="text-6xl md:text-9xl font-[var(--font-tech)] elite-title mb-4">ASCENDRIX</h1>
+                    <p class="text-xl text-[#666] tracking-[8px] uppercase mb-12 font-[var(--font-tech)]">Protocol Activated</p>
+                    
+                    <div class="w-full max-w-md mx-auto bg-[#111] h-1 rounded-full overflow-hidden mb-2">
+                        <div class="h-full bg-[var(--gold-primary)]" style="width: ${progress}%"></div>
+                    </div>
+                    <p class="text-[10px] text-[#555] font-mono">Globalni Napredak: ${progress}%</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-32">
+                    ${renderPhaseCard(1, 'Infiltracija', 'Rapport & Kalibracija', 'fa-user-secret', 1)}
+                    ${renderPhaseCard(2, 'Manipulacija', 'Magični Jezik', 'fa-brain', 8)}
+                    ${renderPhaseCard(3, 'Dominacija', 'Strategija & Sidrenje', 'fa-chess-king', 15)}
+                </div>
+                
+                <div class="text-center">
+                    <button onclick="navigate('dan-1')" class="btn-gold text-xl px-12 py-4">
+                        ${progress > 0 ? 'Nastavi Misiju' : 'Započni Protokol'}
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderPhaseCard(num, title, sub, icon, startDay) {
+            return `
+                <div class="tactical-card group cursor-pointer" onclick="navigate('dan-${startDay}')">
+                    <div class="text-4xl text-[var(--gold-dim)] mb-4 group-hover:text-[var(--gold-primary)] transition"><i class="fas ${icon}"></i></div>
+                    <div class="text-[10px] uppercase tracking-[3px] text-[#555] mb-2 font-[var(--font-tech)]">Faza 0${num}</div>
+                    <h3 class="text-2xl text-white font-[var(--font-display)] mb-2">${title}</h3>
+                    <p class="text-sm text-[#777]">${sub}</p>
+                </div>
+            `;
+        }
+
+        function renderDay(day) {
+            const data = courseData.find(d => d.day === day);
+            const content = getDayContent(day);
+            const isCompleted = playerState.completedDays.includes(day);
+            
+            // Generate HUD Infographics (Intel Stream)
+            let infographicsHTML = '';
+            if(content.uvod.infographics) {
+                infographicsHTML = `
+                <div class="mt-12">
+                    <div class="flex items-center mb-6">
+                        <div class="w-2 h-2 bg-[var(--gold-primary)] mr-4 animate-pulse"></div>
+                        <div class="text-[var(--gold-dim)] text-xs uppercase tracking-[3px] font-[var(--font-hud)]">Intel Stream</div>
+                        <div class="h-[1px] bg-[#333] flex-grow ml-4"></div>
+                    </div>
+                    <div class="tactical-grid">
+                        ${content.uvod.infographics.map(info => `
+                            <div class="tactical-card">
+                                <div class="tact-icon-box"><i class="fas ${info.icon}"></i></div>
+                                <h4 class="text-white font-[var(--font-tech)] uppercase tracking-wider text-sm mb-2">${info.title}</h4>
+                                <p class="text-[#888] text-xs leading-relaxed">${info.text}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }
+
+            main.innerHTML = `
+                <!-- HERO SECTION -->
+                <div class="relative h-[50vh] md:h-[60vh] w-full mb-16 border-y border-[#222] group overflow-hidden">
+                    <div class="absolute inset-0 bg-cover bg-center transition-transform duration-[30s] group-hover:scale-110" 
+                         style="background-image: url('${data.img}'); filter: grayscale(100%) brightness(0.6);"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#020202] via-[#020202]/50 to-transparent"></div>
+                    
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 w-full z-10">
+                        <div class="flex flex-col md:flex-row md:items-end justify-between">
+                            <div>
+                                <div class="flex items-center space-x-3 mb-4">
+                                    <div class="px-3 py-1 bg-[var(--gold-primary)] text-black text-[10px] font-bold uppercase tracking-widest font-[var(--font-hud)]">
+                                        Misija 0${day}
+                                    </div>
+                                    <div class="text-[#aaa] text-[10px] uppercase tracking-widest font-[var(--font-hud)]">
+                                        Status: ${isCompleted ? '<span class="text-green-500">COMPLETE</span>' : '<span class="text-yellow-500">PENDING</span>'}
+                                    </div>
+                                </div>
+                                <h1 class="text-4xl md:text-6xl font-[var(--font-display)] text-white max-w-4xl">${data.title}</h1>
+                            </div>
+                            <div class="hidden md:block">
+                                <div class="text-[var(--gold-primary)] font-[var(--font-hud)] text-xl">+${data.xp} XP</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LAYOUT -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                    
+                    <!-- CONTENT -->
+                    <div class="lg:col-span-8">
+                        <div class="mb-16">
+                            <h3 class="text-[var(--gold-dim)] uppercase tracking-[3px] text-xs mb-6 font-bold font-[var(--font-tech)]">
+                                <i class="fas fa-terminal mr-2"></i> Briefing
+                            </h3>
+                            <div class="text-xl md:text-2xl text-[#e0e0e0] leading-relaxed pain-text mb-8">
+                                "Kontrola je iluzija dok ne naučiš da je stvoriš."
+                            </div>
+                            <div class="prose prose-invert prose-lg text-[#aaa] font-[var(--font-body)] font-light leading-loose">
+                                ${content.uvod.tekst}
+                            </div>
+                            ${infographicsHTML}
+                        </div>
+
+                        <!-- PROTOCOL STEPS -->
+                        <div class="mb-16">
+                             <div class="flex items-end justify-between mb-6 border-b border-[#333] pb-4">
+                                 <h3 class="text-[var(--gold-primary)] uppercase tracking-[3px] text-xs font-bold font-[var(--font-tech)]">
+                                    Operativni Koraci
+                                 </h3>
+                             </div>
+                             <div class="space-y-3">
+                                ${content.podnaslovi.map((p, idx) => `
+                                    <div class="acc-item">
+                                        <button class="acc-btn" onclick="toggleAcc(this)">
+                                            <span>
+                                                <span class="text-xs font-mono text-[var(--gold-dim)] mr-4">0${idx+1}</span> 
+                                                ${p.naslov}
+                                            </span>
+                                            <i class="fas fa-plus text-xs opacity-50"></i>
+                                        </button>
+                                        <div class="acc-content">
+                                            <div class="py-6 px-4 md:px-12 text-[#ccc] leading-relaxed border-l border-[var(--gold-dim)] ml-6 bg-[#0a0a0a]">
+                                                ${p.tekst}
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                             </div>
+                        </div>
+                    </div>
+
+                    <!-- ACTION PANEL (SIDEBAR) -->
+                    <div class="lg:col-span-4 space-y-8">
+                        <div class="bg-[#0b0b0b] border border-[#222] p-6 sticky top-24">
+                            <div class="flex items-center mb-6 border-b border-[#222] pb-4">
+                                <i class="fas fa-pen-fancy text-[var(--gold-primary)] mr-3"></i>
+                                <h4 class="uppercase tracking-widest text-xs font-bold font-[var(--font-tech)] text-white">Log Operativca</h4>
+                            </div>
+                            
+                            <div class="text-xs text-[#666] italic mb-6 leading-relaxed font-serif">
+                                ${content.dnevnikPitanja}
+                            </div>
+                            
+                            <textarea id="journalInput" rows="6" placeholder="Unesi zapažanja...">${playerState.journal[day] || ''}</textarea>
+                            <button onclick="saveJournalEntry(${day})" class="btn-gold w-full mt-4 text-xs">Arhiviraj Unos</button>
+                            
+                            <div class="my-8 h-[1px] bg-[#222]"></div>
+                            
+                            ${!isCompleted ? 
+                                `<button onclick="completeDay(${day}, this)" class="btn-complete">
+                                    <i class="fas fa-crosshairs mr-2"></i> Potvrdi Uspeh
+                                </button>` :
+                                `<div class="text-center p-4 border border-[var(--gold-primary)] text-[var(--gold-primary)] font-[var(--font-tech)] uppercase tracking-widest text-xs bg-[rgba(212,175,55,0.05)]">
+                                    <i class="fas fa-check-circle mr-2"></i> Misija Završena
+                                </div>`
+                            }
+
+                            <!-- NAV CONTROLS -->
+                             <div class="flex justify-between mt-8 pt-4 border-t border-[#222]">
+                                ${day > 1 ? `<button onclick="navigate('dan-${day-1}')" class="text-xs text-[#555] hover:text-white font-[var(--font-tech)] uppercase"><i class="fas fa-caret-left mr-1"></i> Nazad</button>` : '<div></div>'}
+                                ${day < 21 ? `<button onclick="navigate('dan-${day+1}')" class="text-xs text-[#555] hover:text-white font-[var(--font-tech)] uppercase">Napred <i class="fas fa-caret-right ml-1"></i></button>` : '<div></div>'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderJournal() {
+            const entries = Object.keys(playerState.journal).map(k => ({day: k, text: playerState.journal[k]})).sort((a,b) => a.day - b.day);
+            
+            let html = `
+                 <div class="text-center mb-16 pt-10">
+                    <h1 class="text-5xl font-[var(--font-tech)] text-white mb-2 tracking-widest">DOSIJE</h1>
+                    <p class="text-[var(--gold-dim)] uppercase tracking-[4px] text-xs font-[var(--font-hud)]">Klasifikovani Podaci</p>
+                </div>
+                <div class="grid gap-8 max-w-4xl mx-auto">
+            `;
+            
+            if(entries.length === 0) {
+                html += `<div class="text-center py-20 border border-dashed border-[#333] text-[#444] uppercase tracking-widest font-[var(--font-tech)]">Nema unosa. Arhiva prazna.</div>`;
+            } else {
+                entries.forEach(e => {
+                    html += `
+                        <div class="bg-[#0b0b0b] border border-[#222] p-8 relative">
+                            <div class="absolute top-0 left-0 w-1 h-full bg-[var(--gold-dim)]"></div>
+                            <div class="flex justify-between items-end mb-6 border-b border-[#222] pb-4">
+                                <h3 class="text-lg text-[var(--gold-primary)] font-[var(--font-tech)] tracking-widest">Dan ${e.day}</h3>
+                                <i class="fas fa-fingerprint text-[#333] text-2xl"></i>
+                            </div>
+                            <div class="text-[#ccc] leading-relaxed whitespace-pre-wrap font-serif">${e.text}</div>
+                        </div>
+                    `;
+                });
+            }
+            html += '</div>';
+            main.innerHTML = html;
+        }
+
+        function toggleAcc(btn) {
+            const content = btn.nextElementSibling;
+            const icon = btn.querySelector('.fa-plus');
+            btn.classList.toggle('active');
+            if(content.style.maxHeight) {
+                content.style.maxHeight = null;
+                if(icon) { icon.classList.remove('fa-minus'); icon.classList.add('fa-plus'); }
+            } else {
+                content.style.maxHeight = content.scrollHeight + 'px';
+                if(icon) { icon.classList.remove('fa-plus'); icon.classList.add('fa-minus'); }
+            }
+        }
+
+        // --- CONTENT DATA PRESERVATION ---
+        function getDayContent(day) {
+             const content = { 
+                uvod: { naslov: '', tekst: '', infographics: [] },
+                podnaslovi: [],
+                dnevnikPitanja: '' 
+            };
+            const dayNum = parseInt(day);
+            switch(dayNum) {
+                 case 1:
+                    content.uvod = {
+                        naslov: 'Tajni Sastojak Povezivanja',
+                        tekst: `<p>Dobrodošao na početak putovanja! Danas učimo osnovu svega – <strong>Rapport</strong>. To je fensi reč za stvaranje duboke, iskrene veze. Zamisli to kao nevidljivi most poverenja između tebe i druge osobe. To je onaj super osećaj kad sa nekim "klikneš" i priča teče sama od sebe. Bez tog mosta, i najbolje reči se gube. Sa njim, vrata za uticaj su ti širom otvorena. Spreman da naučiš kako se gradi?</p>`,
+                        infographics: [
+                            { icon: 'fa-handshake', title: 'Harmonija', text: 'Stvori osećaj da ste "na istoj strani", čak i ako se ne slažete.' },
+                            { icon: 'fa-user-friends', title: 'Sličnost', text: 'Ljudi instinktivno veruju onima koji su im slični.' },
+                            { icon: 'fa-shield-alt', title: 'Poverenje', text: 'Veza je temelj na kojem se gradi svaki dugoročni uticaj.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Stvarno Rapport?', icon: 'fa-question-circle', tekst: '<p>Većina ljudi misli da je komunikacija samo razmena reči. Greška! Prave odluke donosimo "iz stomaka", a onda ih pravdamo mozgom. Rapport je veština da pričaš direktno sa tim "stomakom", sa delom mozga koji oseća, a ne samo misli. To je kad nekome, bez reči, pošalješ poruku: "Hej, kapiram te. Slični smo. Na sigurnom si sa mnom." Pre nego što i počneš da ubeđuješ nekoga, sa rapportom si već na pola puta do cilja jer si srušio zidove odbrane.</p>' },
+                        { naslov: 'Kako se "Klikne" sa Ljudima?', icon: 'fa-cogs', tekst: '<p>Ne moraš da se slažeš sa svime što neko kaže da bi stvorio vezu. Ključ je da pokažeš da <strong>razumeš</strong> zašto neko misli to što misli. To se zove <strong>validacija</strong>. Slušaj da bi razumeo, a ne da bi smislio šta ćeš sledeće reći. Traži iskrene sličnosti – možda navijate za isti klub, volite istu muziku ili mrzite gužvu u saobraćaju. Pokaži da poštuješ njihov film u glavi, i oni će te rado pustiti u njega.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Kris Vos, bivši glavni FBI pregovarač za taoce, priča kako je satima sedeo sa otmičarem u potpunoj tišini, samo preslikavajući njegovo disanje. Nije nudio rešenja, nije se raspravljao. Samo je bio prisutan i usklađen. Nakon nekoliko sati tihe borbe za poverenje, otmičar je počeo da priča i na kraju se predao. Vos kaže: "Veza nije bila u onome što sam rekao, već u tome što sam pokazao da ga razumem bez reči."</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas vežbamo da svesno tražimo ono što nas spaja sa drugima, umesto ono što nas razdvaja.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Mentalna Vežba - Lov na Sličnosti:</strong> Tokom dana, u svakoj interakciji, postavi sebi misiju: "Pronaći ću tri zajedničke stvari". To može biti bilo šta: sličan sat, ista marka telefona, slaganje oko toga da je napolju toplo. Cilj je da istreniraš mozak da automatski traži sličnosti, a ne razlike.</li><li><strong>Aktivni Zadatak - Moć Razumevanja:</strong> U jednom razgovoru, pre nego što izneseš svoje mišljenje, svesno upotrebi frazu koja pokazuje razumevanje. Ne "Da, ali...", već nešto poput: "Potpuno kapiram zašto tako misliš..." ili "Ima smisla to što kažeš iz tvoje perspektive...". Tek nakon što si iskreno potvrdio njihovu poziciju, iznesi svoju. Gledaj kako se osoba otvara.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koje si konkretne sličnosti pronašao sa ljudima danas?</li><li>Opiši tačno kako je vežba razumevanja uticala na tok razgovora.</li><li>Koji unutrašnji glas te sprečava da prirodno tražiš sličnosti?</li></ul>`;
+                    break;
+                case 2:
+                    content.uvod = {
+                        naslov: 'Jezik Tela: Tvoje Ogledalo',
+                        tekst: `<p>Danas učimo jednu od najmoćnijih tehnika za stvaranje veze - <strong>Mirroring</strong>, ili preslikavanje. To je fino usklađivanje tvog govora tela sa osobom sa kojom pričaš. U našem mozgu postoje "neuroni ogledala" koji se pale kada gledamo nekog drugog, i čine da osećamo isto što i oni. Kada svesno preslikavaš nekoga, ti bukvalno hakuješ njihov mozak da oseti duboku, podsvesnu vezu sa tobom.</p>`,
+                        infographics: [
+                            { icon: 'fa-clone', title: 'Govor Tela', text: 'Diskretno preslikaj držanje, gestikulaciju i izraze lica.' },
+                            { icon: 'fa-user-astronaut', title: 'Energija', text: 'Uskladi nivo svoje energije sa sagovornikom, bilo da je visoka ili niska.' },
+                            { icon: 'fa-brain', title: 'Podsvesna Veza', text: 'Mozak dobija poruku: "Ovaj lik je kao ja, siguran je, mogu mu verovati."' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Fizičko Preslikavanje?', icon: 'fa-question-circle', tekst: '<p>Preslikavanje je mnogo više od proste imitacije. Imitacija je kad nekog majmunišeš i to je uvredljivo. Preslikavanje je suptilno usklađivanje sa neverbalnim signalima druge osobe – opštim držanjem tela, dominantnim gestovima, pa čak i izrazima lica. Cilj nije da budeš nečiji odraz u ogledalu kao robot, već da stvoriš osećaj harmonije. To je kao ples u kojem pratiš partnera, ali sa malim zakašnjenjem, da ne izgleda kao da ga kopiraš.</p>' },
+                        { naslov: 'Tehnike Suptilnog Preslikavanja', icon: 'fa-cogs', tekst: '<p>Ključ je u <strong>suptilnosti</strong> i kašnjenju od 3-5 sekundi. Ako osoba prekrsti noge, ti posle nekoliko sekundi prekrsti ruke. Ako se nagne napred da nešto naglasi, ti se posle nekog vremena takođe nagni napred da pokažeš da te zanima. Ako se nasmeje, uzvrati osmehom. Usklađuješ energiju i opšti "oblik" tela, ne svaki pokret. Svesni um ovo ne primećuje, ali podsvest dobija jasnu poruku: "Mi smo isti tim."</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Bil Klinton je bio poznat kao majstor povezivanja. Analize njegovih sastanaka pokazuju da je konstantno preslikavao sagovornike. Kada je pričao sa energičnim studentom, i sam bi postao življi. Kada je bio sa starijim, smirenim državnikom, njegov govor tela bi postao odmeren. Nije glumio - on je instinktivno osećao da je usklađivanje ključ za konekciju, što mu je omogućilo da pridobije ljude iz svih sfera života.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas postajemo detektivi govora tela sa jasnim zadatkom.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba posmatranja - Detektiv Komunikacije:</strong> Otiđi u kafić ili park sa jednim ciljem: da budeš "detektiv komunikacije". Posmatraj parove ili grupe ljudi. Ko se naginje jedno ka drugom? Ko ima slične gestove? Pokušaj da na skali od 1-5 oceniš koliko su povezani, samo na osnovu govora tela. Ne slušaj reči, samo "čitaj" tela.</li><li><strong>Aktivni Zadatak - Usklađivanje Poze:</strong> U jednom neobaveznom razgovoru, fokusiraj se samo na jednu stvar: da uskladiš opštu pozu tela. Ako sagovornik sedi zavaljeno i opušteno, dozvoli i sebi da se opustiš u stolici. Ako stoji uspravno i energično, ispravi i ti svoja leđa. Ne preslikavaj svaki pokret, samo generalnu "energiju" poze. Obrati pažnju kako se ti osećaš dok ovo radiš.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Šta si konkretno primetio posmatrajući druge ljude? Opiši jedan par za koji si mislio da je povezan.</li><li>Kako si se osećao dok si usklađivao pozu? Da li je bilo teško ili prirodno?</li><li>Koliko si svestan svog govora tela u toku dana, na skali od 1 do 10?</li></ul>`;
+                    break;
+                case 3:
+                    content.uvod = {
+                        naslov: 'Unakrsno Preslikavanje: Nindža Nivo',
+                        tekst: `<p>Dobrodošao na napredni nivo preslikavanja. <strong>Unakrsno preslikavanje</strong> je tehnika koja te podiže na nivo majstora. Umesto da preslikavaš isti pokret (on počeše nos, vi počešete nos), ti preslikavaš pokret jednog dela tela drugim delom tela, ili još bolje, samo ritam pokreta. Ovo je skoro nemoguće provaliti svesno, ali podsvest to registruje kao najdublji znak da ste potpuno usklađeni.</p>`,
+                        infographics: [
+                            { icon: 'fa-random', title: 'Preklapanje', text: 'Ako on dodirne bradu, ti posle par sekundi popraviš sat na ruci.' },
+                            { icon: 'fa-sync-alt', title: 'Preslikavanje Ritma', text: 'Preslikaj ritam nečijeg govora ili tapkanja prstima.' },
+                            { icon: 'fa-theater-masks', title: 'Apsolutna Suptilnost', text: 'Cilj je da bude potpuno nevidljivo za svesni um.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Unakrsno Preslikavanje?', icon: 'fa-question-circle', tekst: '<p>Ovo je tehnika gde prepoznaješ ritam ili obrazac u ponašanju druge osobe i preslikavaš ga potpuno drugačijim delom tela. Primer: Osoba tapka prstima po stolu u određenom ritmu, a ti diskretno počneš da klatiš stopalo u istom ritmu. Osoba brzo trepće, a ti u istom ritmu blago klimaš glavom. Cilj je sinhronizacija ritmova, ne pokreta. To je kao da vaši nervni sistemi vode tajni razgovor koji niko drugi ne čuje.</p>' },
+                        { naslov: 'Tehnika Ritmičkog Usklađivanja', icon: 'fa-cogs', tekst: '<p>Prvo, moraš da se smiriš i pažljivo posmatraš sagovornika. Prestani da razmišljaš o tome šta ćeš reći i samo gledaj. Traži ponavljajuće obrasce: treptanje, klimanje glavom, disanje, tapkanje, ritam govora... Kada uočiš ritam, diskretno ga preuzmi nekim svojim malim pokretom. Ovo stvara izuzetno dubok nivo veze jer komunicira potpunu usklađenost na najdubljem nivou.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Poznati mentalista Derren Brown često koristi ovu tehniku. U jednom TV specijalu, razgovarao je sa čovekom koji je neprestano tapkao olovkom. Brown je počeo da u istom ritmu blago pomera svoj palac preko kažiprsta. Nakon par minuta, oduzeo je čoveku olovku. Čovek se nije bunio, ali je nesvesno počeo da pomera prste u istom ritmu kao i Brown, tražeći "izgubljeni" ritam. Brown je preuzeo kontrolu nad njegovim unutrašnjim ritmom.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas vežbamo prepoznavanje i preslikavanje nevidljivih ritmova.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba slušanja ritma - Muzika Govora:</strong> Pusti bilo koji intervju na YouTube-u. Zatvori oči i slušaj samo ritam govora, ne reči. Da li je brz, iseckan? Ili spor, melodičan? Pokušaj da prstima po stolu tapkate u ritmu koji čujete. Cilj je da istreniraš sluh za obrasce i muziku u komunikaciji.</li><li><strong>Aktivni Zadatak - Ritmičko Preslikavanje:</strong> U jednom razgovoru, identifikuj jedan ponavljajući, ritmički pokret kod sagovornika (tapkanje olovkom, pomeranje stopala, treptanje). Tvoj zadatak je da taj ritam preslikaš nekim svojim, potpuno drugačijim i skrivenim pokretom (npr. ritmičko stiskanje mišića u nozi, ili tiho disanje u istom ritmu). Cilj je da osetiš sinhronizaciju, ne da te provale.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koje ritmove si primetio u komunikaciji ljudi danas? Opiši ih.</li><li>Opiši svoj pokušaj unakrsnog preslikavanja. Kako si se osećao dok si to radio?</li><li>Zašto misliš da je sinhronizacija ritmova toliko moćna i intimna tehnika?</li></ul>`;
+                    break;
+                case 4:
+                    content.uvod = {
+                        naslov: 'Moć Vokalne Sinhronizacije',
+                        tekst: `<p>Veza se ne gradi samo telom koje se vidi, već i glasom koji se čuje i dahom koji se oseća. <strong>Usklađivanje glasa</strong> je tehnika prilagođavanja tvog glasa sagovorniku, dok je <strong>usklađivanje disanja</strong> verovatno najdublji i najintimniji nivo povezivanja koji postoji. Kada se vaši glasovi i disanje usklade, vaši nervni sistemi su sinhronizovani, i tada se stvara magija.</p>`,
+                        infographics: [
+                            { icon: 'fa-volume-up', title: 'Brzina & Jačina', text: 'Pričaj sličnim tempom i jačinom kao sagovornik.' },
+                            { icon: 'fa-sliders-h', title: 'Ton & Ritam', text: 'Prilagodi melodiju i ritam svog glasa za potpunu harmoniju.' },
+                            { icon: 'fa-wind', title: 'Ritam Disanja', text: 'Diskretno uskladi svoje disanje sa njihovim za ultimativnu vezu.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Usklađivanje Glasa?', icon: 'fa-question-circle', tekst: '<p>To je svesno prilagođavanje karakteristika tvog glasa (brzina, jačina, ton, ritam) onima koje čuješ kod sagovornika. Ako osoba priča brzo, visoko i energično, a ti sporo, duboko i monotono, stvaraš nesvesni nesklad i deluješ kao da ti je dosadno. Usklađivanjem šalješ moćnu poruku: "Na istoj smo frekvenciji, slušam te i kapiram te."</p>' },
+                        { naslov: 'Nevidljiva Veza: Usklađivanje Disanja', icon: 'fa-link', tekst: '<p>Disanje je direktno povezano sa našim emocijama. Kad smo uplašeni dišemo plitko i brzo, kad smo opušteni dišemo duboko i sporo. Kada dvoje ljudi dišu u istom ritmu, njihovi nervni sistemi se bukvalno sinhronizuju. Ovo je najdublji nivo veze. Posmatraj ritam disanja osobe (pomeranje ramena ili grudi) i diskretno počni da dišeš u istom ritmu. Osetićeš duboku promenu u energiji između vas.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Margaret Tačer je pre nego što je postala premijerka imala visok i piskav glas, što su mnogi smatrali znakom slabosti. Unajmila je trenera za glas koji ju je naučio da govori sporije, dublje i sa više autoriteta. Promenom načina na koji njen glas zvuči, promenila je percepciju javnosti o njoj kao lideru. To pokazuje koliko glas, nezavisno od reči, utiče na našu percepciju moći.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas se fokusiramo na zvuk, tišinu i dah.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba usklađivanja glasa - Radio DJ:</strong> U jednom telefonskom razgovoru (gde ne vidiš telo i možeš se potpuno fokusirati na zvuk), tvoj jedini zadatak je da se uskladiš sa brzinom i jačinom glasa sagovornika. Ako on priča brzo, ubrzaj. Ako priča tiho, i ti smanji jačinu. Primetićeš kako razgovor postaje lakši.</li><li><strong>Aktivni Zadatak - Svest o Dahu:</strong> U razgovoru uživo, tvoj zadatak nije da odmah uskladiš disanje, već samo da postaneš svestan ritma disanja sagovornika. Gde vidiš pokret? U ramenima? U grudima? U stomaku? Samo primeti. Svest je prvi korak ka majstorstvu.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Opiši iskustvo usklađivanja glasa. Da li je razgovor tekao glađe?</li><li>Da li ti je bilo lako ili teško da primetiš ritam disanja druge osobe? Opiši šta si video.</li><li>Koliko svest o ovim suptilnim signalima menja tvoju percepciju "normalne" komunikacije?</li></ul>`;
+                    break;
+                case 5:
+                    content.uvod = {
+                        naslov: 'Od Praćenja do Vođenja',
+                        tekst: `<p>Do sada smo učili kako da pratimo sagovornika. To je bio ključ za izgradnju mosta poverenja. Sada je vreme da naučimo kako da <strong>vodimo</strong>. Vođenje je prelazak preko tog mosta da bi poveo osobu u smeru u kojem ti želiš – bilo da je to ka opuštenijem stanju, većem entuzijazmu, ili prihvatanju tvoje ideje. Ti postaješ onaj koji vodi ples.</p>`,
+                        infographics: [
+                            { icon: 'fa-chess-knight', title: 'Testiraj', text: 'Napravi mali, suptilan pokret da proveriš da li te sagovornik nesvesno prati.' },
+                            { icon: 'fa-directions', title: 'Vodi', text: 'Ako te prate, možeš suptilno usmeravati energiju i tok razgovora.' },
+                            { icon: 'fa-thermometer-half', title: 'Kontroliši', text: 'Postani termostat koji postavlja temperaturu, a ne termometar koji je samo meri.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta Znači "Voditi"?', icon: 'fa-question-circle', tekst: '<p>Vođenje je umetnost suptilnog menjanja sopstvenog ponašanja (govora tela, glasa) sa namerom da te sagovornik nesvesno isprati. Ako želiš da smiriš napetu situaciju, ti prvi počni da govoriš sporije i tiše. Ako želiš da podigneš energiju na sastanku, ti prvi postani energičniji. Umesto da reaguješ na atmosferu, ti je svesno stvaraš. Ti si uzrok, a ne posledica.</p>' },
+                        { naslov: 'Kako da Znam da Mogu da Vodim?', icon: 'fa-vial', tekst: '<p>Nikada ne pokušavaj da vodiš pre nego što si siguran da imaš duboku vezu. Nakon što si se usklađivao bar nekoliko minuta, vreme je za test. Napravi mali pokret koji nije deo ponašanja druge osobe - na primer, počeši se po bradi ili promeni položaj ruku. Ako osoba u narednih nekoliko sekundi nesvesno napravi sličan pokret (npr. dodirne svoje lice), to je zeleno svetlo. Prati te. Uspešno si prešao sa praćenja na vođenje.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Jedan vrhunski prodavac je imao tehniku sa klijentima koji su bili nervozni i skeptični. Prvo bi se uskladio sa njihovim brzim govorom i tapkanjem prstima. Zatim bi, nakon što oseti da su povezani, polako počeo da usporava svoj govor, da dublje diše i da mirnije drži ruke. U 9 od 10 slučajeva, klijent bi nesvesno usporio svoj govor, prestao da tapka i postao mnogo opušteniji i prijemčiviji za predlog. On nije prodavao proizvod, prodavao je stanje smirenosti.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas preuzimamo kormilo komunikacije.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Mentalna Vežba - Intenzivno Praćenje:</strong> U jednom razgovoru, posveti pune 3 minute isključivo usklađivanju. Uskladite pozu, glas, ritam... Tvoj cilj je da osetiš duboku povezanost pre nego što i pomisliš na vođenje. Oseti kako se gubi granica između vas.</li><li><strong>Aktivni Zadatak - Test i Vođenje:</strong> Nakon perioda intenzivnog usklađivanja, testiraj vezu (npr. promeni položaj sedenja). Ako te isprati, pokušaj da ga vodiš - npr. blago se nagni napred da bi signalizirao poverljivost i vidi da li će i on to uraditi. Zatim se vrati nazad i vidi da li će te i tu ispratiti. Igraj se sa ovim plesom.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Da li si uspeo da te sagovornik isprati? Opiši taj trenutak. Kako si znao da te prati?</li><li>Kako si se osećao u ulozi onoga ko vodi? Da li je bilo prirodno ili čudno?</li><li>Opiši razliku u osećaju moći i odgovornosti između praćenja i vođenja.</li></ul>`;
+                    break;
+                case 6:
+                    content.uvod = {
+                        naslov: 'Čitanje Ljudi Ispod Površine',
+                        tekst: `<p><strong>Kalibracija</strong> je fensi reč za "čitanje ljudi", ali na steroidima. To je tvoje tajno oružje. To je sposobnost da primetiš, u deliću sekunde, sitne, nesvesne promene na drugoj osobi (mikroekspresije, promena boje kože, ritam disanja) i da na osnovu toga znaš kako tvoja poruka stvarno utiče na nju. Ljudi mogu da lažu rečima, ali telo nikada ne laže. Bez kalibracije, ti si slep. Sa kalibracijom, ti vidiš sve i možeš da prilagodiš svoj pristup u letu.</p>`,
+                        infographics: [
+                            { icon: 'fa-eye', title: 'Vizuelno', text: 'Primeti promenu boje kože, veličinu zenica, napetost mišića usana.' },
+                            { icon: 'fa-ear-listen', title: 'Auditivno', text: 'Čuj promenu u tonu, brzini, jačini i ritmu glasa.' },
+                            { icon: 'fa-hand-paper', title: 'Kinestetički', text: 'Oseti promenu u ritmu disanja, napetosti u ramenima, sitnim pokretima.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je "Čitanje Ljudi"?', icon: 'fa-question-circle', tekst: '<p>To nije "čitanje misli". To je čitanje tela i emocija. Ti ne znaš ŠTA osoba misli, ali možeš videti KAKO se njeno unutrašnje stanje menja kao odgovor na tvoje reči. Kalibracija je o primećivanju promena u odnosu na normalno, opušteno stanje osobe. To je razlika između amatera koji recituje tehnike i majstora koji ih prilagođava u realnom vremenu.</p>' },
+                        { naslov: 'Uspostavljanje "Normalnog Stanja"', icon: 'fa-ruler-horizontal', tekst: '<p>Ne možeš primetiti promenu ako ne znaš šta je normalno. Pre nego što počneš da "čitaš" nekoga, provedi par minuta u neobaveznom razgovoru o neutralnim temama (vreme, vikend...). Svesno zapamti njegovo "normalno stanje": ton glasa, brzinu treptanja, boju kože, ritam disanja, opuštenost mišića lica. Tek tada možeš primetiti odstupanja kada pređeš na važnije teme.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Profesionalni poker igrači su majstori ovoga. Oni satima posmatraju protivnike, ne da bi videli koje karte imaju, već da bi zapamtili njihovo "normalno stanje" kada imaju slabe karte. Kada igrač dobije jake karte, da li mu se zenice malo rašire? Da li mu glas postane za nijansu viši? To su "znakovi" - odstupanja od normalnog. Oni ne igraju karte, oni igraju ljude.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas oštrimo naša čula do maksimuma.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba "Normalno Stanje":</strong> U razgovoru sa nekim koga dobro poznaješ, tvoj jedini zadatak je da svesno obratiš pažnju na njegovo normalno stanje dok priča o nečemu što voli (hobi, ljubimac). Kako diše, priča i izgleda kada je opušten/a i srećan/a? To je njihovo "pozitivno normalno stanje".</li><li><strong>Aktivni Zadatak "Primeti Promenu":</strong> U drugom razgovoru, postavi neko blago provokativno ili neočekivano pitanje ("Šta misliš o... [kontroverzna tema]?"). Dok odgovara, ne slušaj reči, već traži samo JEDNU promenu u odnosu na normalno stanje. Da li se promenio ton glasa? Da li je disanje postalo pliće? Samo primeti. Ne tumači, samo primeti.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Šta si primetio kao "normalno stanje" kod osobe koju poznaješ? Budi što detaljniji.</li><li>Koju promenu si primetio u drugom razgovoru? Šta misliš da ta promena znači?</li><li>Koliko si do sada bio slep za ove signale? Kako ti ova svest daje ogromnu prednost?</li></ul>`;
+                    break;
+                case 7:
+                    content.uvod = {
+                        naslov: 'Integracija Prve Nedelje',
+                        tekst: `<p>Stigli smo do kraja prve, fundamentalne nedelje. Čestitam! Ako si marljivo radio vežbe, postavio si temelje koji te izdvajaju od 99% ljudi koji misle da je komunikacija samo pričanje. Ti sada znaš da je prava komunikacija ples. Više ne komuniciraš samo rečima. Sada govoriš jezikom podsvesti.</p>`,
+                        infographics: [
+                            { icon: 'fa-tools', title: 'Tvoji Alati', text: 'Povezivanje, preslikavanje, vođenje i čitanje ljudi su sada deo tvog alata.' },
+                            { icon: 'fa-lightbulb', title: 'Nova Svest', text: 'Postao si svestan nevidljivog plesa energije i signala u svakoj interakciji.' },
+                            { icon: 'fa-user-ninja', title: 'Nevidljivi Uticaj', text: 'Savladao si temelje nesvesne komunikacije i postavio osnovu za sve što sledi.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Spajanje Delova u Celinu', icon: 'fa-puzzle-piece', tekst: '<p>Ove tehnike nisu odvojene. One čine jedan fluidan, neprekidan ples. Ti posmatraš (čitanje ljudi), prilagođavaš se (usklađivanje), testiraš (vođenje) i konstantno proveravaš i ojačavaš vezu. Sve se dešava istovremeno, u realnom vremenu. Tvoj zadatak je da vežbaš dok ovaj ples ne postane prirodan kao disanje, deo tebe.</p>' },
+                        { naslov: 'Od Truda do Navike', icon: 'fa-brain', tekst: '<p>Trenutno verovatno moraš aktivno da razmišljaš o ovim tehnikama, što može delovati naporno. To je normalno. To se zove "svesna kompetencija". Kroz konstantnu vežbu i ponavljanje, ove veštine će preći u "nesvesnu kompetenciju", gde ćeš ih raditi automatski, elegantno i savršeno, bez razmišljanja. Kao kad si učio da voziš auto.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Priča se da je jedan zen učitelj, kada su ga pitali kako je postao tako mudar, odgovorio: "Kada sam bio početnik, sekao sam drva i nosio vodu. Sada, kada sam prosvetljen, i dalje sečem drva i nosim vodu." Poenta je da se spolja ništa nije promenilo, ali se unutra promenilo sve. Tako će biti i sa tvojom komunikacijom. Spolja ćeš izgledati isto, ali iznutra ćeš plesati potpuno drugačiji, moćniji ples.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas je dan za duboku refleksiju i planiranje daljeg napretka.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Pregled Dnevnika:</strong> Pročitaj sve svoje unose od Dana 1 do Dana 6. Gde vidiš najveći napredak? U kojoj veštini se osećaš najsigurnije? Gde je najveći otpor ili poteškoća? Budi brutalno iskren prema sebi.</li><li><strong>Samo-ocenjivanje i Plan:</strong> Na skali od 1 do 10, oceni svoju trenutnu veštinu u svakoj od oblasti. Za oblast sa najnižom ocenom, napravi plan kako ćeš je dodatno vežbati u narednoj nedelji, pored novih lekcija.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koji je tvoj najveći "AHA!" trenutak iz prve nedelje, onaj koji ti je promenio pogled na komunikaciju?</li><li>Koju veštinu ćeš nastaviti da svesno vežbaš i kako?</li><li>Kako se tvoja definicija "dobre komunikacije" promenila u poslednjih 7 dana?</li></ul>`;
+                    break;
+                 case 8:
+                    content.uvod = {
+                        naslov: 'Umetnost "Magičnog" Jezika',
+                        tekst: `<p>Dobrodošao u drugu nedelju. Sada kada znaš da napraviš most (vezu), učimo kakve poruke da šalješ preko njega. Ulazimo u svet <strong>"Magičnog" Jezika</strong>. Ovo su jezički obrasci koji su "umetnički neodređeni". Oni zaobilaze otpor i govore direktno onom delu uma koji donosi odluke, a to je podsvest.</p>`,
+                        infographics: [
+                            { icon: 'fa-feather-alt', title: 'Nežan Jezik', text: 'Koristi neodređen, sugestivan jezik koji dozvoljava slobodu tumačenja.' },
+                            { icon: 'fa-door-open', title: 'Zaobilaženje Otpora', text: 'Ovaj jezik ne izaziva svesni, kritički um, već ga zaobilazi.' },
+                            { icon: 'fa-brain', title: 'Direktno ka Podsvesti', text: 'Komuniciraj sa delom uma koji upravlja emocijama i odlukama.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Ko je bio Milton Erikson?', icon: 'fa-user-md', tekst: '<p>Milton Erikson je bio čuveni psihijatar i hipnoterapeut koji je lečio ljude na neverovatne načine. Pre njega, hipnoza je bila direktna ("Ti ćeš sada zaspati"). Erikson je shvatio da to izaziva otpor. Umesto toga, on je koristio priče, metafore i "pametno neodređen" jezik da bi komunicirao direktno sa podsvesnim umom pacijenta. Ovaj kurs je "preveo" njegov genijalni pristup u praktične alate za svakodnevni život.</p>' },
+                        { naslov: 'Zašto Neodređen Jezik Funkcioniše?', icon: 'fa-cogs', tekst: '<p>Precizan jezik tera ljude da analiziraju, dok neodređen jezik tera ljude da osećaju. Kada kažeš nešto neodređeno, kao "Možeš naučiti mnogo toga danas", slušalac mora da zaviri u sebe i da sam popuni praznine značenjem. Time on postaje saradnik u stvaranju ideje, i zato je ne odbacuje, već je prihvata kao svoju.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Eriksonu je došla žena koja je bila ubeđena da je Isus. Umesto da se raspravlja sa njom (što bi izazvalo otpor), Erikson joj je rekao: "Razumem. Ali, koliko znam, Isus je bio stolar. Tamo ima nešto drva, mislim da treba da napravite policu." Zbunjena, ali nesposobna da logički ospori, počela je da radi. Kroz rad i stvaranje, polako se "vratila u realnost". Nije se borio protiv njenog uverenja, već ga je prihvatio i preusmerio.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas počinjemo da primećujemo i koristimo magiju neodređenosti u jeziku.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba posmatranja - Detektor Neodređenosti:</strong> Slušaj pažljivo političare, marketinške stručnjake ili motivacione govornike. Tvoj zadatak je da identifikuješ tri rečenice koje zvuče dobro, ali su u suštini neodređene i ne govore ništa konkretno (npr. "Moramo raditi za bolju budućnost"). Zapiši ih.</li><li><strong>Aktivni Zadatak - Neodređeni Glagol:</strong> U jednom razgovoru, svesno iskoristi rečenicu sa neodređenim glagolom. Na primer, umesto "Treba da pozovemo Petra", reci "Važno je da se ovo <strong>reši</strong>." (ne kaže se kako). Ili umesto "Moramo da povećamo prodaju za 10%", reci "Moramo da <strong>poboljšamo</strong> situaciju." Obrati pažnju da li neko traži pojašnjenje.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koje primere neodređenog jezika si primetio i zapisao?</li><li>Kako je prošao tvoj pokušaj sa neodređenim glagolom? Da li je neko tražio pojašnjenje ili je prihvatio izjavu?</li><li>Zašto misliš da je neodređenost toliko moćna u svakodnevnom uticaju?</li></ul>`;
+                    break;
+                case 9:
+                    content.uvod = {
+                        naslov: 'Izostavljanje i Uopštavanje',
+                        tekst: `<p>Danas ulazimo u dva ključna i najčešće korišćena "magična" obrasca: <strong>Izostavljanje i Uopštavanje</strong>. Ovo su jezičke "prečice" koje naš mozak stalno koristi da bi pojednostavio svet. Mi ćemo naučiti da ih svesno primenjujemo kako bismo našu poruku učinili moćnijom i težom za osporavanje.</p>`,
+                        infographics: [
+                            { icon: 'fa-eraser', title: 'Izostavljanje', text: 'Svesno izostavi deo informacije da bi slušalac popunio praznine.' },
+                            { icon: 'fa-globe-americas', title: 'Uopštavanje', text: 'Koristi reči kao "svi", "uvek", "nikad" da stvoriš privid univerzalnog pravila.' },
+                            { icon: 'fa-sitemap', title: 'Struktura Jezika', text: 'Oblikuj percepciju stvarnosti izostavljanjem ili uopštavanjem informacija.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Izostavljanje?', icon: 'fa-question-circle', tekst: '<p>To su rečenice u kojima je deo informacije namerno izostavljen, terajući slušaoca da popuni prazninu iz svog iskustva, čime prihvata tvoju pretpostavku. Postoji više vrsta: <strong>Jednostavno izostavljanje:</strong> "Znam da si zbunjen." (o čemu?). <strong>Uporedno izostavljanje:</strong> "Ovo je bolja opcija." (bolja od čega?). Korišćenjem ovoga, ti impliciraš stvari bez da ih direktno kažeš.</p>' },
+                        { naslov: 'Šta je Uopštavanje?', icon: 'fa-cogs', tekst: '<p>To su obrasci koji uzimaju jedan primer i pretvaraju ga u univerzalno pravilo. Najčešće se koriste reči kao "svi", "uvek", "nikad", "svaki", "svako". Kada kažeš "Svi znaju da je ovo istina", stvaraš socijalni pritisak. Ko želi da prizna da nije deo "svih"? Ove reči stvaraju privid neoborivog pravila i autoriteta.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Marketinški slogani su puni ovih obrazaca. L\'Orealov slogan "Jer vi to zaslužujete" je majstorsko izostavljanje. Ne kaže se šta tačno zaslužujete, već se dozvoljava da sami popunite prazninu najlepšim osećajem, povezujući ga sa proizvodom. Slogan "Verovatno najbolje pivo na svetu" koristi uporedno izostavljanje ("verovatno") da zvuči skromno, ali i dalje moćno, jer ne kažu u odnosu na šta je najbolje.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas vežbamo da primećujemo i koristimo jezičke prečice.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba slušanja - Lov na Obrasce:</strong> Tokom dana, tvoj zadatak je da "uhvatiš" i zapišeš bar jedan primer izostavljanja i jedan primer uopštavanja koji čuješ u razgovorima, na TV-u ili u reklamama. Postani svestan koliko su ovi obrasci svuda oko nas.</li><li><strong>Aktivni Zadatak - Moćno Uopštavanje:</strong> U jednoj rečenici danas, svesno iskoristi reč "svi" ili "uvek" da pojačaš svoju poentu. Na primer, umesto "Mislim da je važno biti efikasan", reci "Svi se slažu da je važno biti efikasan." Obrati pažnju na reakciju, da li neko osporava "sve".</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koje primere izostavljanja i uopštavanja si "uhvatio" danas?</li><li>Kako je upotreba uopštavanja uticala na snagu tvoje izjave?</li><li>Kako se sada, kada ih prepoznaješ, možeš odbraniti od manipulacije? (Hint: postavljanjem preciznih pitanja: "Svi? Baš svako? Bolje od čega tačno?")</li></ul>`;
+                    break;
+                case 10:
+                    content.uvod = {
+                        naslov: 'Čitanje Ljudi (Napredni Nivo)',
+                        tekst: `<p><strong>"Čitanje Uma"</strong> zvuči kao magija, ali to je jezički obrazac gde se ponašaš kao da znaš kako se neko oseća ili šta misli, bez da ti je to direktno rečeno. Ovo je izuzetno moćno za stvaranje duboke veze, jer ako pogodiš, pokazuješ neverovatan nivo razumevanja. Ako promašiš, a uradiš to elegantno, i dalje pokazuješ da se trudiš da razumeš.</p>`,
+                        infographics: [
+                            { icon: 'fa-hat-wizard', title: '"Znam da se pitaš..."', text: 'Pretpostavi unutrašnje stanje, misli ili pitanja osobe.' },
+                            { icon: 'fa-user-secret', title: '"Deluje mi kao da..."', text: 'Koristi blaže forme da smanjiš rizik od greške i ne deluješ arogantno.' },
+                            { icon: 'fa-sync', title: 'Zasnovano na Čitanju Tela', text: 'Najbolje "čitanje uma" je zapravo pretvaranje govora tela u reči.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Kako "Čitati Um"?', icon: 'fa-question-circle', tekst: '<p>To je pretvaranje nečijeg unutrašnjeg stanja u reči. Primeri: "Znam da se pitaš kako je ovo moguće.", "Vidim da si skeptičan po ovom pitanju.", "Osećam da si spreman za sledeći korak." Ključ je da se ove izjave daju samouvereno, ali i da se pažljivo gleda reakcija. Ako vidiš pozitivan znak (klimanje glavom, opuštanje), pogodio si. Ako vidiš negativan, možeš se lako povući: "Mada, možda i grešim."</p>' },
+                        { naslov: 'Veza sa Čitanjem Tela', icon: 'fa-link', tekst: '<p>"Čitanje uma" nije magija. Ono funkcioniše najbolje kada je zasnovano na dobrom čitanju govora tela (Lekcija 6). Ti primećuješ neverbalne signale (npr. skrštene ruke, stisnute usne) i onda ih "prevodiš" u reči ("Deluješ pomalo rezervisano po ovom pitanju."). To pokazuje visok nivo socijalne inteligencije i empatije, jer pokazuješ da obraćaš pažnju ne samo na reči, već na celu osobu.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Veliki iluzionisti, kao što je Derren Brown, ne čitaju misli. Oni čitaju ljude. Kada publici kaže "Znam da neko u ovom redu razmišlja o plavom slonu", on to ne zna magično. On je prethodno postavio sugestiju ("Nemojte misliti na plave slonove") ili je primetio nekoga ko je reagovao na pomen plave boje. Zatim samouvereno iznosi "pročitanu misao", što stvara iluziju magije, a zapravo je samo vrhunska primena čitanja tela i jezičkih obrazaca.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas postajemo detektivi unutrašnjih stanja.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba "Pogodi Emociju":</strong> Gledaj neku dramsku seriju ili film bez tona. Tvoj zadatak je da za svakog lika u sceni napišeš koju emociju misliš da oseća, samo na osnovu govora tela i izraza lica. Zatim pusti ton da proveriš koliko si bio u pravu.</li><li><strong>Aktivni Zadatak - Nežno Čitanje Uma:</strong> U razgovoru, iskoristi blagu, neobavezujuću formu. Umesto "Znam da misliš...", reci "Deluje mi kao da si se baš zamislio oko toga." ili "Pretpostavljam da ti je drago što se to tako završilo." Ovo je siguran način da vežbaš, jer daješ osobi prostor da te ispravi bez svađe.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koliko si bio uspešan u pogađanju emocija u filmu? Koje signale si koristio?</li><li>Kako je osoba reagovala na tvoj "nežno čitanje uma"? Da li je potvrdila ili negirala tvoju pretpostavku?</li><li>Koja je razlika između empatije ("Osećam sa tobom") i "čitanja uma" ("Znam kako se osećaš")?</li></ul>`;
+                    break;
+                case 11:
+                    content.uvod = {
+                        naslov: 'Skrivene Poruke',
+                        tekst: `<p><strong>Skrivene Komande</strong> su direktne poruke sakrivene unutar duže, naizgled neobavezne rečenice. Podsvest, koja je veoma bukvalna, čuje i obrađuje komandu, dok je svesni um zaokupljen analizom logike cele rečenice. Ovo je jedna od najpoznatijih i najmoćnijih tehnika za direktan uticaj, kao da šalješ poruku ispod radara.</p>`,
+                        infographics: [
+                            { icon: 'fa-code-branch', title: 'Skrivene Komande', text: 'Naglašavaj akcione reči u rečenici. "...možeš <b>opustiti se sada</b>."' },
+                            { icon: 'fa-tag', title: 'Skrivena Pitanja', text: 'Postavi pitanje unutar izjave. "Pitam se da li si spreman za promenu?"' },
+                            { icon: 'fa-microphone-alt', title: 'Naglašavanje Glasom', text: 'Tvoj glas je marker koji podsvesti govori šta je važno i šta treba da zapamti.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta su Skrivene Komande?', icon: 'fa-question-circle', tekst: '<p>To su kratke, akcione fraze (obično 2-4 reči) koje su "sakrivene" unutar duže, gramatički ispravne rečenice. Svesni um prati logiku cele rečenice ("Pričam o tome kako ljudi mogu da se opuste"), dok podsvest, koja je bukvalna kao malo dete, čuje i reaguje na izolovanu komandu ("opusti se").</p>' },
+                        { naslov: 'Kako ih Pravilno Isporučiti?', icon: 'fa-cogs', tekst: '<p>Ispravna isporuka je ključna. Komanda se obično obeleži suptilnom promenom u tonu glasa (blago spuštanje tona ili promenu ritma), malom pauzom pre i posle komande, ili diskretnim gestom ruke. Primer: "Ne znam kada ćeš početi da se... (pauza) <strong>osećaš potpuno opušteno</strong>... (pauza) u vezi ovoga." Naglašavanje glasom je ono što podsvesti signalizira "Ovo je za tebe".</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Stiv Džobs je bio majstor ovoga. U svojim čuvenim prezentacijama, često bi koristio fraze poput: "I mi mislimo da ćete... <strong>voleti ovo</strong>." Ili "Sada možete... <strong>držati internet u svojim rukama</strong>." Dok je publika svesno slušala o karakteristikama proizvoda, njihova podsvest je primala direktne, neodoljive komande koje su stvarale želju.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas vežbamo da budemo jezički nindže, ubacujući poruke ispod radara.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba pisanja - Kreiranje Komandi:</strong> Napiši pet različitih rečenica koje sadrže skrivene komande. Podvuci komandu. Primer: "Ne moraš da <strong>doneseš odluku odmah</strong>, ali razmisli o mogućnostima." Cilj je da rečenica zvuči potpuno prirodno.</li><li><strong>Aktivni Zadatak - Naglašavanje Glasom:</strong> U razgovoru, izaberi jednu ključnu, pozitivnu reč koju želiš da naglasiš (npr. "uspeh", "lako", "sigurno"). Tvoj zadatak je da samo tu reč izgovoriš sa blago drugačijim, nižim i sporijim tonom. Samo jedna reč. Vežbaj kontrolu nad svojim glasom kao instrumentom.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koje si rečenice sa skrivenim komandama napisao? Da li zvuče prirodno?</li><li>Da li si uspeo da naglasiš reč tonom? Da li si primetio ikakvu promenu u pažnji sagovornika u tom trenutku?</li><li>Koliko svesno koristiš svoj glas kao alat za naglašavanje, a ne samo kao prenosnik reči?</li></ul>`;
+                    break;
+                case 12:
+                    content.uvod = {
+                        naslov: 'Moć Metafore i Priče',
+                        tekst: `<p>Metafore i priče su kraljice uticaja. One su jezik podsvesti. Dok svesni um može da se raspravlja sa činjenicama, on se ne može raspravljati sa pričom. Priče zaobilaze logiku i govore direktno srcu i emocijama, stvarajući duboko i trajno razumevanje. One su savršeno vozilo za prenošenje kompleksnih sugestija na potpuno neprimetan i elegantan način.</p>`,
+                        infographics: [
+                            { icon: 'fa-film', title: 'Transport', text: 'Dobra priča prenosi slušaoca u drugi svet, isključujući kritički filter.' },
+                            { icon: 'fa-lightbulb', title: 'Indirektna Poruka', text: 'Ispričaj priču o "nekom drugom" da bi preneo osetljivu poruku.' },
+                            { icon: 'fa-puzzle-piece', title: 'Metafora je Ključ', text: 'Objasni apstraktne i kompleksne ideje kroz jednostavne, poznate slike.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Zašto Mozak Voli Priče?', icon: 'fa-brain', tekst: '<p>Naš mozak je evolutivno programiran za priče. Hiljadama godina, znanje se prenosilo kroz priče oko vatre. Priče aktiviraju više delova mozga istovremeno (vizuelni, auditivni, emocionalni centri), stvarajući mnogo jaču i dugotrajniju memorijsku vezu nego suve činjenice. Kada slušamo priču, naš kritički filter se "isključuje" i mi se prepuštamo iskustvu, postajući otvoreniji za poruke unutar priče.</p>' },
+                        { naslov: 'Priča Koja Leči', icon: 'fa-equals', tekst: '<p>Milton Erikson je koristio priče koje su imale istu strukturu kao i problem slušaoca, ali sa drugačijim likovima. Podsvest prepoznaje obrazac i primenjuje rešenje iz priče na stvarni problem. Na primer, pričate o hrabrom semenu koje raste u mraku i probija se ka svetlosti da biste nekome dali snagu da prođe kroz težak period, bez da mu direktno kažete "Budi jak".</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Isus nije držao predavanja o moralu; pričao je parabole. O dobrom Samarićaninu, o izgubljenom sinu... Pričao je jednostavne priče sa likovima sa kojima su ljudi mogli da se poistovete. Te priče i njihove poruke su odjekivale vekovima, mnogo jače nego da je samo rekao "Budite dobri jedni prema drugima." On je znao da priča menja ljude, a ne naredba.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas razmišljamo u slikama i pričama.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba "Banka Metafora":</strong> Za tri apstraktna pojma (npr. promena, upornost, timski rad), smisli po jednu jednostavnu metaforu koja ih opisuje. Primer za promenu: "Promena je kao gusenica koja postaje leptir. Možda je proces čudan, ali je transformacija prelepa."</li><li><strong>Aktivni Zadatak - Ispričaj Metaforu:</strong> U razgovoru danas, kada se ukaže prilika, umesto da date direktan savet ili izjavu, upotrebite jednu od svojih metafora (ili neku drugu poznatu) da objasnite svoju poentu. Na primer, umesto "Moramo da radimo zajedno", recite "Znate, jedan prut se lako slomi, ali snop prutova je nesalomiv."</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koje metafore si smislio? Da li su jednostavne i jasne?</li><li>Da li si uspeo da iskoristiš metaforu? Kako je osoba reagovala? Da li je poruka imala jači efekat?</li><li>Zašto misliš da su priče i metafore moćnije od direktnih izjava i činjenica?</li></ul>`;
+                    break;
+                case 13:
+                    content.uvod = {
+                        naslov: 'Umetnost Nejasnih Poruka',
+                        tekst: `<p><strong>Nejasne poruke</strong> su namerno korišćenje reči ili rečenica koje mogu imati više značenja. Ovo je napredna tehnika koja okupira svesni, analitički um dok podsvest bira značenje koje joj najviše odgovara. To je kao da bacite nekoliko loptica, a podsvest uhvati onu koja joj se najviše sviđa, misleći da je sama izabrala.</p>`,
+                        infographics: [
+                            { icon: 'fa-comments', title: 'Iste Reči, Drugo Značenje', text: 'Reči koje zvuče slično ali imaju različito značenje (npr. "put" i "put").' },
+                            { icon: 'fa-stream', title: 'Zapetljana Rečenica', text: 'Struktura rečenice koja se može tumačiti na više načina.' },
+                            { icon: 'fa-low-vision', title: 'Nejasnoća', text: 'Nejasno je na koji deo rečenice se odnosi pridev ili prilog.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Nejasna Poruka?', icon: 'fa-question-circle', tekst: '<p>To je jezički alat koji svesnom umu daje zagonetku da rešava ("Šta je pisac hteo da kaže?"), čime se zaobilazi njegov otpor i otvara direktan put do podsvesti. Podsvest će automatski izabrati značenje koje je najkorisnije ili najrelevantnije za nju u tom trenutku, prihvatajući sugestiju kao sopstvenu misao.</p>' },
+                        { naslov: 'Vrste Nejasnoća', icon: 'fa-cogs', tekst: '<p>Postoji nekoliko vrsta koje možete koristiti: <strong>1. Iste reči, drugo značenje:</strong> Reči koje zvuče isto, a imaju različito značenje (npr. "put" i "put"). <strong>2. Zapetljana rečenica:</strong> Struktura rečenice je nejasna. "Razgovarati sa tobom kao inteligentnom osobom je zadovoljstvo." (Ko je inteligentan? Ja, ti, ili oboje?). <strong>3. Nejasnoća opsega:</strong> Nejasno je na šta se odnosi deo rečenice. "Stare muškarce i žene treba zbrinuti." (Da li su samo muškarci stari, ili i žene?).</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Proročanstvo u Delfima je bilo poznato po majstorskoj upotrebi nejasnih poruka. Kada je kralj Lidije pitao da li da napadne Persiju, proročanstvo je reklo: "Ako pređeš reku, uništićeš veliko carstvo." On je prešao, napao i bio poražen. Uništio je veliko carstvo – svoje. Proročanstvo je bilo tehnički tačno u oba slučaja, prebacujući odgovornost za tumačenje na kralja.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas vežbamo da budemo "umetnički nejasni" sa ciljem.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba posmatranja - Lov na Nejasnoću:</strong> Obrati pažnju na naslove u novinama, reklamne slogane ili horoskope. Oni često koriste nejasne poruke da bi bili intrigantniji i primenjivi na što više ljudi. Pronađi i zapiši dva primera.</li><li><strong>Aktivni Zadatak - Kreiranje Nejasnoće:</strong> Pokušaj da konstruišeš jednu rečenicu koja je nejasna, po ugledu na primer iz teorije ("Razgovarati sa X kao Y..."). Ne moraš je čak ni upotrebiti, samo vežbaj da je stvoriš i da prepoznaš njena moguća značenja.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koje primere nejasnih poruka si primetio?</li><li>Koju si rečenicu konstruisao? Koja su njena moguća tumačenja?</li><li>Kako nejasnoća može biti korisna za otvaranje novih mogućnosti, a kako štetna ako se koristi za obmanu?</li></ul>`;
+                    break;
+                case 14:
+                    content.uvod = {
+                        naslov: 'Jezička Magija: Refleksija',
+                        tekst: `<p>Završili smo drugu nedelju i zaronili duboko u strukturu jezika. Otkrili smo kako reči, kada se koriste sa namerom i preciznošću, mogu da oblikuju percepciju, zaobiđu otpor i inspirišu promenu. Savladao si osnove <strong>"Magičnog" Jezika</strong> i sada poseduješ moćan alat. Ti više nisi samo pasivni korisnik jezika; ti si njegov svesni arhitekta.</p>`,
+                        infographics: [
+                            { icon: 'fa-language', title: 'Novi Jezik', text: 'Sada razumeš da jezik ne opisuje samo stvarnost, već je i aktivno stvara.' },
+                            { icon: 'fa-pen-nib', title: 'Ti si Arhitekta', text: 'Svesno biraš reči i jezičke strukture da bi stvorio željeni efekat.' },
+                            { icon: 'fa-magic', title: 'Moć je u Tebi', text: 'Savladavanjem jezika, savladavaš umetnost uticaja na najdubljem nivou.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Arhitektura Jezika', icon: 'fa-sitemap', tekst: '<p>Sada razumeš kako da koristiš neodređenost da stvoriš pristanak, kako da ubaciš skrivene komande, i kako da pričaš priče koje govore direktno podsvesti. Ti više nisi samo korisnik jezika; ti si njegov arhitekta. Svesno biraš reči i strukture da bi postigao željeni efekat, baš kao što arhitekta bira materijale da bi izgradio zgradu.</p>' },
+                        { naslov: 'Odbrana od Manipulacije', icon: 'fa-shield-alt', tekst: '<p>Jednako važno, sada kada poznaješ ove obrasce, postao si imun na njihovu manipulativnu upotrebu. Kada čuješ uopštavanje ("Svi to rade"), tvoj um automatski postavlja pitanje: "Svi? Baš svako?". Kada čuješ izostavljanje ("Ovo je bolje"), pitaš: "Bolje od čega tačno?". Prepoznaješ tehniku i ona gubi moć nad tobom. Znanje je tvoj štit.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Džordž Orvel je u svom romanu "1984" predstavio koncept "Novogovora", jezika koji je totalitarni režim namerno osiromašio da bi suzio opseg misli. Ukidanjem reči kao što su "sloboda", režim je planirao da onemogući i samu pomisao na slobodu. To je ekstremni primer kako jezik ne opisuje samo stvarnost, već je i stvara ili uništava.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas je vreme za refleksiju o tvojoj novoj jezičkoj moći i odgovornosti.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Pregled Dnevnika:</strong> Pročitaj svoje unose od Dana 8 do Dana 13. Koji jezički obrazac ti se čini najmoćnijim? Koji ti je najteži za primenu i zahteva još vežbe? Budi iskren.</li><li><strong>Test Razumevanja - Objasni Detetu:</strong> Zamisli da treba da objasniš desetogodišnjaku šta je suština "magičnog" jezika. Kako bi to uradio u dve-tri jednostavne rečenice? Sposobnost da se kompleksna ideja pojednostavi je znak pravog razumevanja.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koji je tvoj najveći uvid iz ove nedelje učenja o jeziku?</li><li>Navedi jednu konkretnu situaciju u narednoj nedelji gde ćeš svesno primeniti jedan od ovih jezičkih obrazaca.</li><li>Da li se osećaš moćnije sada kada razumeš kako jezik funkcioniše na dubljem nivou? Kako ćeš tu moć koristiti?</li></ul>`;
+                    break;
+                case 15:
+                    content.uvod = {
+                        naslov: 'Stvaranje Emocionalnih Okidača',
+                        tekst: `<p>Dobrodošao u treću, naprednu nedelju. Počinjemo sa <strong>Stvaranjem Okidača</strong>. To je proces stvaranja veze u mozgu između specifičnog, jedinstvenog okidača (stimulusa) i snažnog osećanja. Jednom kada je okidač postavljen, svaki put kada ga aktiviraš, osoba će nesvesno i trenutno osetiti to osećanje. Učimo kako da svesno stvaramo prečice do emocija.</p>`,
+                        infographics: [
+                            { icon: 'fa-anchor', title: 'Stimulus-Odgovor', text: 'Poveži specifičan okidač (jedinstven dodir, reč, gest) sa vrhuncem emocionalnog stanja.' },
+                            { icon: 'fa-bell', title: 'Pavlovljev Pas', text: 'Jednom postavljeno, okidač automatski i nesvesno izaziva programiranu reakciju.' },
+                            { icon: 'fa-fingerprint', title: 'Jedinstvenost je Ključ', text: 'Okidač mora biti jedinstven i lak za ponavljanje da ne bi dolazilo do grešaka.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Stvaranje Okidača?', icon: 'fa-question-circle', tekst: '<p>To je klasično uslovljavanje, kao kod Pavlovljevog psa. Zvono (okidač) je povezano sa hranom, i pas počinje da slini (stanje) samo na zvuk zvona. Mi konstantno postavljamo i aktiviramo okidače nesvesno. Pesma koja nas podseti na leto, miris koji nas vrati u detinjstvo... Danas učimo kako da postanemo svesni kreatori ovih moćnih veza, kako za sebe, tako i za druge.</p>' },
+                        { naslov: '4 Koraka za Stvaranje Okidača', icon: 'fa-cogs', tekst: '<p>Proces mora biti precizan: <strong>1. Uvedi osobu u jako, čisto osećanje:</strong> Pitaj je da se seti trenutka kada se osećala potpuno samouvereno. <strong>2. Primeti vrhunac:</strong> Gledaj i slušaj. Kada je osećanje najjače (promena u disanju, boji lica, tonu glasa)? <strong>3. Postavi okidač:</strong> Tačno u trenutku vrhunca, primeni jedinstven okidač (npr. specifičan dodir na rame, ili izgovaranje reči "Sada!" posebnim tonom). <strong>4. Prekini stanje i testiraj:</strong> Promeni temu, a zatim nakon minut-dva, aktiviraj okidač (dodirni isto mesto istim pritiskom). Posmatraj da li se osećanje vraća.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Toni Robins je poznat po korišćenju masovnog stvaranja okidača na svojim seminarima. Kada publiku dovede do vrhunca euforije kroz muziku i govor, on često uradi specifičan pokret ili uzvikne određenu reč. Time stvara okidač. Kasnije, kada energija u sali padne, on samo ponovi taj pokret i publika se momentalno, nesvesno vraća u stanje euforije. On ne motiviše ljude iznova, on samo "pritiska dugme" koje je prethodno instalirao.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas vežbamo da budemo "lovci na osećanja" i da ih "usidrimo".</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba "Lični Okidači":</strong> Identifikuj tri pozitivna okidača koja već postoje u tvom životu. Koja pesma te čini nepobedivim? Koji miris te opušta? Koje mesto te čini mirnim? Postani svestan svojih postojećih okidača.</li><li><strong>Aktivni Zadatak "Postavi Okidač na Sebe":</strong> Seti se trenutka kada si se osećao izuzetno moćno, samouvereno i nezaustavljivo. Proživi taj osećaj u potpunosti, vidi šta si video, čuj šta si čuo, oseti šta si osetio. Kada je osećaj na svom apsolutnom vrhuncu, snažno stisni palac i kažiprst desne ruke na 3-4 sekunde. Zatim otvori, razmrdaj prste. Ponovi ovo 5-6 puta. Sada imaš "okidač samopouzdanja" koji možeš koristiti pre važnih događaja.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koji su tvoji lični okidači koje si identifikovao?</li><li>Opiši proces postavljanja okidača na sebe. Da li osećaš promenu kada ga aktiviraš? Koliko je jaka?</li><li>Kako možeš etički koristiti okidače da pomogneš prijatelju da se oseća bolje ili samopouzdanije?</li></ul>`;
+                    break;
+                case 16:
+                    content.uvod = {
+                        naslov: 'Resetovanje Sagovornika',
+                        tekst: `<p><strong>Prekidanje Obrasca</strong> je moćna tehnika kojom namerno prekidaš očekivani tok događaja, razgovora ili čak misli da bi stvorio trenutak konfuzije. U tom kratkom trenutku, svesni, analitički um je "resetovan" i podsvest je izuzetno otvorena za nove sugestije, jer traži rešenje za nastalu pometnju.</p>`,
+                        infographics: [
+                            { icon: 'fa-unlink', title: 'Prekini Očekivano', text: 'Uradi nešto potpuno neočekivano da zbuniš svesni um i prekineš automatizam.' },
+                            { icon: 'fa-handshake-slash', title: 'Primer', text: 'Promeni normalan tok rukovanja da stvoriš trenutak konfuzije i otvoriš um.' },
+                            { icon: 'fa-sign-in-alt', title: 'Vrata ka Podsvesti', text: 'U trenutku konfuzije, podsvest je širom otvorena za nove sugestije i komande.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Prekid Obrasca?', icon: 'fa-question-circle', tekst: '<p>Naši mozgovi vole obrasce i navike da bi štedeli energiju. Rukovanje, odgovaranje na "Kako si?", vožnja automobila - sve su to automatski programi. Kada neočekivano prekinete taj program (npr. umesto da pružite ruku, vi je povučete), mozak na trenutak ne zna šta da radi. To je vaša prilika da ubacite novu ideju, sugestiju ili preusmerite pažnju.</p>' },
+                        { naslov: 'Zašto je Zbunjenost Korisna?', icon: 'fa-brain', tekst: '<p>Zbunjenost je stanje u kojem svesni, kritički um privremeno odustaje od traženja smisla, jer je preopterećen. U tom mentalnom "vakuumu", on postaje veoma otvoren za bilo kakvu novu informaciju koja će mu vratiti osećaj sigurnosti i smisla. Ta nova informacija je vaša sugestija. To je kao restartovanje kompjutera da bi se instalirao novi program.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Milton Erikson je imao pacijentkinju koja se stalno i opsesivno žalila na iste stvari. Jednog dana, usred njene tirade, umesto da je sluša, on je ustao, otišao do saksije sa cvećem, uzeo je i pružio joj je. Zapanjena, prekinula je svoje žaljenje i pitala: "Šta da radim sa ovim?". Erikson je odgovorio: "Odnesite je u moju kancelariju i zalijte je." Potpuno je prekinuo njen negativni obrazac i dao joj novu, konstruktivnu komandu.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas smo agenti konstruktivnog haosa.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba posmatranja - Lov na Navike:</strong> Tvoj zadatak je da identifikuješ tri socijalna obrasca koja ljudi oko tebe rade potpuno automatski (npr. pozdravljanje u liftu, način na koji naručuju kafu, fraze koje stalno ponavljaju). Samo posmatraj i postani svestan tih "programa".</li><li><strong>Aktivni Zadatak - Blagi Prekid:</strong> Izvrši jedan blag, pozitivan i bezazlen prekid obrasca. Kada ti kasirka kaže automatsko "Prijatno", umesto automatskog "Hvala, takođe", zastani na sekund, pogledaj je u oči, nasmej se i reci nešto neočekivano i toplo, kao "I vama želim prijatan i miran ostatak dana." Promeni skriptu i posmatraj kako si je "probudio" iz automatizma.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koje socijalne obrasce i navike si primetio?</li><li>Opiši detaljno kako je osoba reagovala na tvoj blagi prekid obrasca.</li><li>Kako možeš koristiti prekidanje sopstvenih negativnih navika (npr. odlaganje, negativan samogovor) da poboljšaš svoj život?</li></ul>`;
+                    break;
+                case 17:
+                    content.uvod = {
+                        naslov: 'Umetnost Menjanja Okvira',
+                        tekst: `<p><strong>Menjanje Okvira</strong> je jedna od najmoćnijih veština za promenu perspektive, kako sopstvene, tako i tuđe. To je umetnost menjanja značenja nekog događaja ili izjave, čime se automatski menja i osećanje u vezi njega. Zapamti: ništa nema značenje samo po sebi; mi mu dajemo značenje. Menjanje okvira je svesno biranje korisnijeg i moćnijeg značenja.</p>`,
+                        infographics: [
+                            { icon: 'fa-window-frame', title: 'Promena Konteksta', text: 'Pronađi kontekst u kojem je "problematično" ponašanje zapravo korisno.' },
+                            { icon: 'fa-glasses', title: 'Promena Sadržaja', text: 'Fokusiraj se na drugi, pozitivniji deo iskustva da bi promenio njegovo značenje.' },
+                            { icon: 'fa-recycle', title: 'Problem u Priliku', text: 'Najmoćniji potez je pretvaranje problema, prigovora ili slabosti u prednost.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Menjanje Okvira?', icon: 'fa-question-circle', tekst: '<p>To je komunikacijska alhemija. To je sposobnost da uzmete "problem" i stavite ga u drugačiji mentalni "okvir", tako da izgleda kao prilika, lekcija ili prednost. Kada vam neko iznese prigovor ("Ovo je preskupo"), majstor uticaja ne raspravlja, on menja okvir ("Hajde da ne gledamo na ovo kao na trošak, već kao na investiciju u miran san.").</p>' },
+                        { naslov: 'Menjanje Konteksta vs. Sadržaja', icon: 'fa-cogs', tekst: '<p><strong>Menjanje Konteksta:</strong> Ponašanje koje je problem u jednom kontekstu je korisno u drugom. "Previše si tvrdoglav." -> "To znači da ćeš biti neverovatno uporan u ostvarivanju svojih ciljeva kada je to važno." <strong>Menjanje Sadržaja:</strong> Menjanje direktnog značenja negativne izjave. "Pao sam na ispitu." -> "Odlično, ovo nije pad, ovo je detaljna povratna informacija o tome šta tačno treba da naučim da bih bio savršen sledeći put."</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Kada su Tomasa Edisona novinari pitali kako se oseća nakon hiljadu neuspelih pokušaja da napravi sijalicu, on je odgovorio: "Nisam pao hiljadu puta. Sijalica je izum sa hiljadu koraka." On je "neuspeh" preoblikovao u "korak u procesu". Ta jednostavna promena okvira mu je dala psihološku snagu da nastavi i na kraju uspe.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas postajemo alhemičari značenja, pretvarajući olovo u zlato.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba "Lično Menjanje Okvira":</strong> Uzmi jedan svoj lični problem ili "manu" koja te muči. Napiši je. Zatim, smisli i zapiši bar tri načina da je preoblikuješ u nešto pozitivno ili korisno. (Npr. "Previše brinem" -> "Imam sposobnost da predvidim potencijalne probleme pre drugih.")</li><li><strong>Aktivni Zadatak "Uhvati i Promeni Okvir":</strong> U razgovoru danas, pažljivo slušaj. Kada čuješ nekoga da iznosi negativno uverenje ili problem ("Ovo je preteško"), tvoj zadatak je da ga nežno preoblikuješ. "Čujem da kažeš da je to teško, a šta ako je to samo znak da je nagrada na kraju vredna truda?"</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Kako si promenio okvir svom ličnom problemu? Da li se osećaš imalo drugačije u vezi njega sada?</li><li>Kako je osoba reagovala na tvoj pokušaj menjanja okvira? Da li je prihvatila novi "okvir"?</li><li>Koliko naš život i osećanja zavise od "okvira" kroz koje posmatramo svet, a ne od samih događaja?</li></ul>`;
+                    break;
+                case 18:
+                    content.uvod = {
+                        naslov: 'Pravljenje Plana za Uspeh',
+                        tekst: `<p>Do sada smo učili pojedinačne note i instrumente. Danas učimo kako da ih spojimo u moćnu simfoniju. <strong>Strategije</strong> su svesno i namerno nizanje tehnika koje smo naučili kako bi se postigao određeni cilj. Ovo je prelaz sa reaktivne na proaktivnu komunikaciju. To je kao partija šaha gde razmišljaš nekoliko poteza unapred.</p>`,
+                        infographics: [
+                            { icon: 'fa-layer-group', title: 'Slaganje Tehnika', text: 'Poveži povezivanje, menjanje okvira, okidače i jezičke obrasce u jednu tečnu celinu.' },
+                            { icon: 'fa-route', title: 'Vodi ih Putem', text: 'Svesno vodi sagovornika kroz željena osećanja i misli.' },
+                            { icon: 'fa-chess', title: 'Razmišljaj Unapred', text: 'Planiraj ključne tačke svoje komunikacije kao što velemajstor planira partiju šaha.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Strategija?', icon: 'fa-question-circle', tekst: '<p>To je svestan plan komunikacije dizajniran da postigne specifičan ishod. Umesto da reaguješ impulsivno na ono što se dešava, ti unapred dizajniraš redosled koraka (tehnika) koje će sagovornika najverovatnije dovesti do željenog zaključka ili stanja. Više ne reaguješ na tok razgovora, ti ga svesno stvaraš.</p>' },
+                        { naslov: 'Primer Strategije za Prezentaciju Ideje', icon: 'fa-sitemap', tekst: '<p><strong>1. Povezivanje:</strong> Na početku, uskladi se sa energijom i jezikom publike. <strong>2. Prekid Obrasca:</strong> Započni sa nečim neočekivanim (pitanje, statistika) da im privučeš punu pažnju. <strong>3. Menjanje Okvira Problema:</strong> Predstavi trenutni problem na nov, urgentniji način. <strong>4. Metafora:</strong> Objasni svoju kompleksnu ideju kroz jednostavnu i moćnu metaforu. <strong>5. Stvaranje Okidača:</strong> Poveži pozitivno osećanje (npr. uspeh, sigurnost) sa ključnom reči ili slikom tvoje ideje. <strong>6. "Magični" Jezik:</strong> Koristi neodređen jezik da im omogućiš da sami zamisle benefite. <strong>7. Poziv na akciju:</strong> Završi sa jasnom, skrivenom komandom.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Veliki vojskovođa Sun Tzu je u "Umeću ratovanja" napisao: "Svaka bitka je dobijena pre nego što je i počela." On nije mislio na samu borbu, već na superiornu strategiju, pripremu i poznavanje terena. Pobednik je onaj ko ima bolji plan. Isto važi i za komunikaciju. Najuticajniji ljudi ne improvizuju u ključnim momentima; oni imaju jasnu strategiju.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas smo stratezi i arhitekte komunikacije.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Dizajniraj Strategiju:</strong> Izaberi jedan realan, konkretan cilj uticaja koji imaš u narednom periodu (npr. ubediti šefa u povišicu, predstaviti ideju timu). Na papiru, detaljno dizajniraj strategiju od bar 4 koraka, koristeći specifične tehnike koje smo naučili za svaki korak.</li><li><strong>Mentalna Proba:</strong> Zatvori oči i prođi kroz svoju strategiju u glavi kao da gledaš film. Vizualizuj svaki korak. Kako ćeš izvesti svaku tehniku? Kakvu reakciju očekuješ? Kako ćeš se prilagoditi ako reakcija bude drugačija? Ponavljaj dok se ne osetiš potpuno samouvereno.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Opiši svoju strategiju. Koji koraci ti se čine najvažnijim i zašto?</li><li>Kako se menja tvoj osećaj samopouzdanja i kontrole kada imaš jasan plan umesto da improvizuješ?</li><li>Koja je, po tvom mišljenju, ključna razlika između etičke strategije (uticaja) i neetičke strategije (manipulacije)?</li></ul>`;
+                    break;
+                case 19:
+                    content.uvod = {
+                        naslov: 'Uticaj na Grupu',
+                        tekst: `<p>Sve što smo do sada učili mora se prilagoditi kada se primenjuje na grupe. Kada utičeš na grupu, ti ne komuniciraš sa jednom osobom, već sa kompleksnom mrežom ljudi, sa različitim stavovima, motivima i skrivenim ciljevima. Uticaj na grupu zahteva širu svest i drugačiji pristup.</p>`,
+                        infographics: [
+                            { icon: 'fa-users-cog', title: 'Grupna Veza', text: 'Uskladi se sa prosečnom energijom i zajedničkim jezikom cele grupe.' },
+                            { icon: 'fa-user-check', title: 'Pronađi Glavnog Igrača', text: 'Uticaj na neformalnog lidera mišljenja i uticaćeš na sve ostale.' },
+                            { icon: 'fa-broadcast-tower', title: 'Široke Metafore', text: 'Koristi priče, vrednosti i metafore koje su važne svima u grupi.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Šta je Grupna Veza?', icon: 'fa-question-circle', tekst: '<p>Ne možeš se uskladiti sa svima pojedinačno u isto vreme. Umesto toga, posmatraj i uskladi se sa <strong>prosečnom energijom</strong> i dominantnim stavom grupe. Posmatraj ih kao jednu celinu. Da li su energični, umorni, skeptični? Uskladi svoj govor tela i glas sa tom opštom atmosferom. Koristi jezik i metafore koje su zajedničke svima, stvarajući osećaj jedinstva i zajedničkog cilja.</p>' },
+                        { naslov: 'Identifikacija Glavnog Igrača', icon: 'fa-search', tekst: '<p>U svakoj grupi postoji osoba čije mišljenje drugi najviše cene i čiju reakciju prvo gledaju. To ne mora biti formalni šef. Posmatraj: Na koga su upućeni pogledi nakon što postaviš pitanje? Čije se reči najpažljivije slušaju? Ko prvi klima glavom? Ubedi tu osobu, i dobićeš celu grupu. Posveti joj malo više pažnje, klimaj glavom dok priča, koristi njeno ime.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>U klasičnom filmu "12 gnevnih ljudi", jedan porotnik (Henry Fonda) uspeva da ubedi ostalih 11 da promene mišljenje od "kriv je" do "nije kriv". On to ne radi agresivno napadajući celu grupu. Prvo stvara vezu sa jednim po jednim, pronalazi one koji su najotvoreniji za promenu (glavne igrače) i polako, strpljivo, koristeći logiku i menjanje okvira, utiče na celu grupu, jednog po jednog, dok ne preokrene većinu.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas posmatramo dinamiku čopora i vežbamo grupni uticaj.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba posmatranja - Ko je Pravi Vođa?:</strong> Na sledećem sastanku ili u grupnom druženju, tvoj jedini zadatak je da ne učestvuješ previše, već da posmatraš. Pokušaj da identifikuješ glavnog igrača. Zapiši signale na osnovu kojih si to zaključio.</li><li><strong>Aktivni Zadatak - "Mi" Jezik:</strong> U razgovoru sa više od jedne osobe, svesno izbegavaj reči "ja" i "moj", a umesto njih koristi "mi", "naš" i "zajedno" bar pet puta. Na primer, umesto "Moj predlog je...", reci "Naš sledeći korak bi mogao biti...". Obrati pažnju kako ovo utiče na osećaj zajedništva.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Da li si uspeo da identifikuješ glavnog igrača? Po kojim tačno signalima?</li><li>Kako je svesna upotreba "mi jezika" uticala na atmosferu i dinamiku u grupi?</li><li>Da li ti je lakše da utičeš na pojedinca ili na grupu? Zašto? Šta su prednosti, a šta mane?</li></ul>`;
+                    break;
+                case 20:
+                    content.uvod = {
+                        naslov: 'Koristi Moć za Dobro',
+                        tekst: `<p>Stigli smo do najvažnije lekcije celog kursa. Svo znanje koje si stekao je izuzetno moćno. Može se koristiti za izgradnju, inspiraciju i pomaganje, ali i za obmanu i iskorišćavanje. A sa velikom moći dolazi i velika odgovornost. Razlika između uticaja i manipulacije ne leži u tehnici, već isključivo u <strong>nameri</strong>.</p>`,
+                        infographics: [
+                            { icon: 'fa-compass-drafting', title: 'Alati, ne Oružje', text: 'Koristi ove tehnike da pomogneš sebi i drugima da ostvare pozitivne ishode.' },
+                            { icon: 'fa-check-double', title: 'Provera Dobrih Namera', text: 'Da li je ishod dobar za sve uključene strane, dugoročno?' },
+                            { icon: 'fa-user-shield', title: 'Tvoja Reputacija', text: 'Dugoročni uticaj i nasleđe se grade na poverenju i integritetu, ne na trikovima.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Uticaj vs. Manipulacija', icon: 'fa-balance-scale', tekst: '<p>Ovo je ključna razlika: <strong>Manipulacija</strong> je korišćenje ovih tehnika da bi se neko naveo da uradi nešto što je dobro samo za tebe, a potencijalno štetno ili neutralno za njega (ti dobijaš, on gubi). <strong>Etički uticaj</strong> je korišćenje istih tehnika da bi se stvorila situacija gde svi dobijaju, gde ishod donosi stvarnu i dugoročnu korist svim uključenim stranama.</p>' },
+                        { naslov: 'Provera Dobrih Namera: Tvoj Moralni Kompas', icon: 'fa-leaf', tekst: '<p>Pre svake važne komunikacije gde želiš da primeniš ove tehnike, uradi brzu <strong>provera dobrih namera</strong>. Postavi sebi tri pitanja: <strong>1. Da li je ovaj ishod dugoročno dobar za mene? 2. Da li je ovaj ishod dugoročno dobar za drugu osobu/grupu? 3. Da li je ovaj ishod dobar (ili bar neutralan) za šire okruženje (kompaniju, porodicu, društvo)?</strong> Ako je odgovor na sva tri pitanja "da", onda si na putu etičkog uticaja. Ako je odgovor na bilo koje "ne", stani.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Alfred Nobel je izumeo dinamit sa iskrenom namerom da pomogne u rudarstvu i građevini. Kada je video da se njegov izum masovno koristi za uništenje u ratovima, bio je užasnut. Shvatio je da će ostati upamćen kao "trgovac smrću". Kao čin iskupljenja i etičkog menjanja okvira svog nasleđa, osnovao je Nobelovu nagradu, koristeći svoje ogromno bogatstvo da promoviše mir i napredak. Alat je bio neutralan, ali je namera upotrebe definisala njegovo nasleđe.</p>' },
+                        { naslov: 'Tvoj Detaljni Trening', icon: 'fa-dumbbell', tekst: '<p>Danas ne vežbamo tehniku, već definišemo svoj moralni kompas.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Vežba "Test Javnosti":</strong> Razmisli o nekoj situaciji u prošlosti gde si pokušao da utičeš na nekoga. Zamisli da postoji snimak te interakcije. Da li bi bio ponosan da se taj snimak pojavi u javnosti i da ga vide ljudi koje poštuješ? Odgovor na ovo pitanje je odličan pokazatelj etičnosti tvojih postupaka.</li><li><strong>Definiši Svoja Pravila:</strong> Napiši svoja <strong>tri zlatna pravila</strong> etičkog uticaja. To je tvoja zvezda vodilja. Primer: 1. Uvek ostavi osobu u boljem stanju nego što si je zatekao. 2. Moj uticaj mora služiti obostranoj koristi. 3. Nikada neću koristiti ove tehnike da bih nekoga obmanuo ili iskoristio. Okači ih negde gde ćeš ih videti svaki dan.</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Kako je prošao "Test Javnosti" za tvoju prošlu situaciju? Šta bi uradio drugačije danas?</li><li>Koja su tvoja tri zlatna pravila? Zašto si izabrao baš njih?</li><li>Zašto je dugoročno poverenje i reputacija uvek važnije od kratkoročne pobede?</li></ul>`;
+                    break;
+                case 21:
+                    content.uvod = {
+                        naslov: 'Kada Sve Postane Prirodno',
+                        tekst: `<p>Stigli smo do kraja, Majstore Uticaja. Prošao si 21 dan intenzivnog treninga. Ali ovo nije kraj, ovo je <strong>početak tvog novog načina postojanja</strong>. Cilj ovog kursa nije bio da te napuni trikovima i tehnikama. Cilj je bio da se desi fundamentalna promena u tebi, da postaneš osoba kojoj je pozitivan uticaj prirodna posledica onoga što ona jeste.</p>`,
+                        infographics: [
+                            { icon: 'fa-id-card-alt', title: 'To si Sada Ti', text: 'Ovo više nisu tehnike koje primenjuješ, ovo je tvoj novi identitet.' },
+                            { icon: 'fa-infinity', title: 'Vežba je Večna', text: 'Uticaj je kao mišić koji zahteva stalan i svestan trening da bi ostao jak.' },
+                            { icon: 'fa-monument', title: 'Početak Tvog Nasleđa', text: 'Tvoj uticaj na druge ljude je tvoje pravo nasleđe. Gradi ga mudro.' }
+                        ]
+                    };
+                    content.podnaslovi = [
+                        { naslov: 'Od "Raditi" do "Biti"', icon: 'fa-street-view', tekst: '<p>Prava transformacija se dešava kada prestaneš da razmišljaš o tehnikama. Ovo više nisu "tehnike" koje primenjuješ. Ovo je sada tvoj operativni sistem. To je prelazak sa "raditi uticaj" na "biti uticajan". Ti si osoba koja prirodno stvara vezu, koja sluša sa dubokom namerom da razume, čiji jezik inspiriše, i čija je namera uvek časna i usmerena ka obostranoj koristi.</p>' },
+                        { naslov: 'Put se Nastavlja', icon: 'fa-route', tekst: '<p>Zaboravi na dane i lekcije. Sada je vreme za integraciju. Samo budi. Budi prisutan u svakom razgovoru. Budi radoznao o svetu druge osobe. Budi etičan u svojim namerama. Nastavi da posmatraš, vežbaš i da se reflektuješ. Svaka interakcija je prilika za trening. Svaki razgovor je prilika da ostaviš pozitivan trag i učiniš nečiji dan, a možda i život, boljim.</p>' },
+                        { naslov: 'Anegdota', icon: 'fa-user-secret', tekst: '<p>Brus Li nije postao legenda tako što je samo znao hiljade udaraca. Postao je legenda kada je prestao da razmišlja o udarcima i postao sama umetnost borbe. Njegov čuveni citat je: "Ne plašim se čoveka koji je vežbao 10.000 udaraca jednom. Plašim se čoveka koji je vežbao jedan udarac 10.000 puta." Fokusiraj se na dosledno primenjivanje ovih osnovnih principa (povezivanje, čitanje ljudi, etika) dok ne postanu deo tebe, tvoja druga priroda.</p>' },
+                        { naslov: 'Tvoj Završni Trening', icon: 'fa-dumbbell', tekst: '<p>Tvoj poslednji zadatak je da integrišeš naučeno i postaviš kurs za budućnost.</p><ol class="list-decimal list-inside space-y-3 mt-2"><li><strong>Pismo Sebi:</strong> Napiši detaljno pismo "Sebi za godinu dana". Opiši majstora uticaja kakav si postao. Kakve odnose si izgradio? Kakve pozitivne promene si stvorio u svom životu i životima drugih? Budi specifičan. Zatvori ga i otvori za godinu dana.</li><li><strong>Manifest Uticaja:</strong> Napiši u jednoj, moćnoj rečenici svoju ličnu misiju uticaja. To je tvoja zvezda vodilja. Primer: "Moj uticaj služi da otključa potencijal, inspiriše promenu i stvori duboke veze zasnovane na poverenju i poštovanju."</li></ol>' }
+                    ];
+                    content.dnevnikPitanja = `<p>Zapiši večeras:</p><ul class="list-disc list-inside space-y-2"><li>Koja je najvažnija istina o komunikaciji i ljudskoj prirodi koju si naučio u ova 21 dana?</li><li>Kako ćeš osigurati da nastaviš da rasteš i da ne zaboraviš ove lekcije? Koji sistem ćeš uspostaviti?</li><li>Opiši u tri reči osobu kakva si postao zahvaljujući ovom putovanju.</li></ul>`;
+                    break;
+            }
+            return content;
+        }
+
+    </script>
+</body>
+</html>
+
